@@ -32,12 +32,13 @@ build/
 ### VS Code ###
 .vscode/
 
-### Spring application and API settings ###
+### Local settings and private copies ###
 /src/main/resources/application.properties*
-/src/main/resources/goviz-api.properties*
 !/src/main/resources/application.properties
-/src/main/resources/goviz-secrets.properties
+/src/main/resources/goviz*.properties*
+!/src/main/resources/goviz.properties_template
 .env
 .env.*
 mail.properties
-/src/main/resources/goviz-local.properties
+
+/db/

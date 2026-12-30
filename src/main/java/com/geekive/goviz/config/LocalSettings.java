@@ -11,7 +11,7 @@ public final class LocalSettings {
 
 	public static Properties load() throws IOException {
 		var settings = new Properties();
-		try (var input = Files.newInputStream(Path.of("src/main/resources/goviz-local.properties"))) {
+		try (var input = Files.newInputStream(Path.of("src/main/resources/goviz.properties"))) {
 			settings.load(input);
 		}
 		return settings;

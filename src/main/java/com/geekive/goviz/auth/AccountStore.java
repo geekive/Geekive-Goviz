@@ -27,28 +27,28 @@ public class AccountStore implements UserDetailsService {
 
 	@Override
 	public UserDetails loadUserByUsername(String email) {
-		return db.query("SELECT EMAIL, PASSWORD_HASH, AUTH_VERSION FROM GOVIZ_ACCOUNT WHERE EMAIL=?",
+		return db.query("SELECT EMAIL, PASSWORD_HASH, AUTH_VERSION FROM `USER` WHERE EMAIL=?",
 				(rs, row) -> User.withUsername(rs.getString(1)).password(rs.getString(2))
 						.authorities("USER", "VERSION_" + rs.getLong(3)).build(), normalize(email))
 				.stream().findFirst().orElseThrow(() -> new UsernameNotFoundException("Unknown account"));
 	}
 
 	public long version(String email) {
-		return db.queryForObject("SELECT COALESCE(MAX(AUTH_VERSION),0) FROM GOVIZ_ACCOUNT WHERE EMAIL=?", Long.class, email);
+		return db.queryForObject("SELECT COALESCE(MAX(AUTH_VERSION),0) FROM `USER` WHERE EMAIL=?", Long.class, email);
 	}
 
 	public String displayName(String email) {
-		return db.queryForObject("SELECT DISPLAY_NAME FROM GOVIZ_ACCOUNT WHERE EMAIL=?", String.class, email);
+		return db.queryForObject("SELECT DISPLAY_NAME FROM `USER` WHERE EMAIL=?", String.class, email);
 	}
 
 	void save(String email, String password, long version, String name) {
 		String hash = encoder.encode(password);
 		if (version == 0) {
-			db.update("INSERT INTO GOVIZ_ACCOUNT (ACCOUNT_UID, EMAIL, PASSWORD_HASH, DISPLAY_NAME) VALUES (?, ?, ?, ?)",
+			db.update("INSERT INTO `USER` (ACCOUNT_UID, EMAIL, PASSWORD_HASH, DISPLAY_NAME) VALUES (?, ?, ?, ?)",
 					Util.generateUID("USR"), email, hash, name);
 		} else {
 			int count = db.update("""
-					UPDATE GOVIZ_ACCOUNT
+					UPDATE `USER`
 					SET PASSWORD_HASH=?, AUTH_VERSION=AUTH_VERSION+1, PASSWORD_CHANGED_AT=NOW()
 					WHERE EMAIL=? AND AUTH_VERSION=?
 					""", hash, email, version);
