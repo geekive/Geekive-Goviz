@@ -1,0 +1,419 @@
+@font-face {
+	font-family: Pretendard;
+	src: url("../fonts/PretendardVariable.woff2") format("woff2");
+	font-weight: 100 900;
+	font-display: swap;
+}
+
+:root {
+	--ink: #121216;
+	--sub: #626371;
+	--line: #e7e7ee;
+	--accent: #6542e9;
+	--wash: #f2efff;
+	--surface: white;
+	--radius: 17px;
+	--gutter: clamp(20px, 4vw, 76px);
+	--shadow: 0 2px 4px #21174c04, 0 4px 14px #21174c03;
+}
+
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body {
+	background: #f7f8fb;
+	color: var(--ink);
+	font: 450 14px/1.5 Pretendard, "Malgun Gothic", sans-serif;
+	letter-spacing: -.018em;
+	margin: 0;
+	word-break: keep-all;
+	overflow-wrap: anywhere;
+	font-variant-numeric: tabular-nums;
+}
+h1, h2, h3, p, dl, dd, ul { margin: 0 }
+h1 { font-size: 28px; font-weight: 740; letter-spacing: -.045em }
+h2 { font-size: 18px; font-weight: 700; letter-spacing: -.033em }
+h3 { font-size: 16px }
+a { color: inherit; text-decoration: none }
+button, input, select { color: inherit; font: inherit; letter-spacing: inherit }
+button, a, select, summary { cursor: pointer }
+button { background: none; border: 0; padding: 0 }
+button, a, select, input { transition: background .16s, color .16s, border-color .16s, box-shadow .16s }
+:focus-visible { outline: 3px solid #a999ff; outline-offset: 2px }
+svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none }
+button:disabled { opacity: .3; cursor: default }
+
+/* 공통 탐색 */
+body { --rail: 224px }
+body.compact { --rail: 74px }
+.workspace { margin-left: var(--rail); container-type: inline-size }
+main { max-width: 1550px; padding-inline: clamp(20px, 3cqw, 54px); margin: auto }
+.top, .brand, .nav-link, .team, .title, .actions, .head, .legend, #more span, #metrics span,
+#pages, #rulePages, #ruleTabs, #tryRule { display: flex; align-items: center }
+.mobile-bar { display: none }
+#sidebar {
+	position: fixed; inset: 0 auto 0 0; z-index: 6; width: var(--rail);
+	display: flex; flex-direction: column; background: white; border-right: 1px solid var(--line);
+}
+.top { padding: 0 15px 0 24px; min-height: 83px; justify-content: space-between }
+.brand { font-size: 28px; font-weight: 815; letter-spacing: -.06em; gap: 8px }
+.brand img { width: 36px; height: 36px }
+#closeMenu, #menu { display: grid; place-items: center; color: var(--sub); width: 34px; height: 34px; border-radius: 9px }
+#closeMenu:hover, #menu:hover { color: var(--accent); background: var(--wash) }
+nav { overflow: auto; flex: 1; padding: 16px 14px }
+.branch + .branch { margin-top: 6px }
+.menu-group .chevron { margin-left: auto; width: 15px }
+.menu-group[aria-expanded=true] .chevron { transform: rotate(180deg) }
+.menu-group:has(+ .sub-menu .active) { color: var(--accent) }
+.sub-menu { border-left: 1px solid var(--line); margin: 6px 0 10px 23px; padding-left: 7px }
+.sub-menu .nav-link { font-size: 14px; padding: 8px 10px }
+.sub-menu .nav-link svg:first-child { display: none }
+.nav-link { gap: 12px; width: 100%; min-height: 45px; text-align: left; padding: 10px 17px; border-radius: 11px; font-size: 15px; font-weight: 585; color: var(--sub) }
+.nav-link:hover { background: #f7f7fa; color: var(--ink) }
+.nav-link.active, #ruleTabs .active { background: var(--wash); color: #5b35df; font-weight: 690 }
+.team { margin: 0 15px; padding: 20px 10px; border-top: 1px solid var(--line); gap: 10px; font-weight: 650 }
+.team span { border-radius: 50%; background: #1b1926; color: white; font-size: 16px; font-weight: 740; display: grid; place-items: center; width: 33px; height: 33px }
+.team small { display: block; font-weight: 460; color: var(--sub) }
+.compact :is(.nav-link span, .brand span, .team div, .sub-menu, .chevron) { display: none }
+.compact .top { padding: 24px 0 0; flex-direction: column; gap: 16px }
+.compact #closeMenu svg { transform: rotate(180deg) }
+.compact .nav-link, .compact .team { padding-inline: 0; justify-content: center }
+@media (max-width: 1000px) {
+	.workspace { margin: 0 }
+	.mobile-bar { display: flex; align-items: center; gap: 10px; padding-inline: 14px; background: white; border-bottom: 1px solid var(--line); height: 60px }
+	.mobile-bar .brand { font-size: 23px }
+	.mobile-bar img { width: 29px; height: 29px }
+	body:not(.drawer) #sidebar { display: none }
+	.drawer { overflow: hidden }
+	.drawer #sidebar { width: min(290px, 85vw) }
+	#shade { position: fixed; inset: 0; background: #15132955; backdrop-filter: blur(3px); z-index: 5 }
+}
+main { padding-bottom: 62px }
+.title, .head { justify-content: space-between; gap: 12px }
+.title { margin: 29px 0 21px }
+.actions { gap: 12px; font-size: 13px; color: var(--sub) }
+#refresh, #closeDetail, #pages button, #rulePages button {
+	display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px;
+}
+#refresh { background: white; border: 1px solid var(--line) }
+#refresh svg { width: 16px }
+#refresh:hover, #closeDetail:hover, :is(#pages,#rulePages) button:enabled:hover { color: var(--accent); background: var(--wash) }
+#error, #ruleFeedback { padding: 14px; margin: 14px 0; border-radius: 10px; background: #fff0f0; color: #b73333 }
+#ruleFeedback.success { color: #087059; background: #dbf7ea }
+
+/* 대시보드 */
+#metrics a, .panels section, #noticePage > section, #filtersPage {
+	background: var(--surface);
+	border-radius: var(--radius);
+	border: 1px solid var(--line);
+	box-shadow: var(--shadow);
+	min-width: 0;
+}
+#metrics, .panels { display: grid; gap: 18px; margin-bottom: 20px }
+#metrics { grid-template-columns: repeat(4, minmax(0, 1fr)) }
+#metrics a { --tone: #7145ee; position: relative; overflow: hidden; padding: 20px 23px 18px; isolation: isolate }
+#metrics a:nth-child(2) { --tone: #287efa }
+#metrics a:nth-child(3) { --tone: #00a884 }
+#metrics a:nth-child(4) { --tone: #fa7042 }
+#metrics a:hover { border-color: var(--tone); box-shadow: 0 5px 18px #3826680e }
+#metrics span { color: #494951; font-weight: 600; gap: 10px; font-size: 15px }
+#metrics span svg { width: 34px; height: 34px; padding: 7px; border-radius: 11px; color: var(--tone); background: color-mix(in srgb, var(--tone) 10%, white) }
+#metrics strong { display: block; margin-top: 12px; font-size: 36px; letter-spacing: -.045em; line-height: 1.2; font-weight: 730 }
+#metrics small { font-size: 16px; font-weight: 530; color: var(--sub); margin-left: 6px }
+.ribbon { position: absolute; right: -5%; bottom: -2%; width: 57%; height: auto; color: var(--tone); stroke-width: .85; opacity: .52; mask-image: linear-gradient(90deg,transparent, black); z-index: -1 }
+.panels { grid-template-columns: 1.12fr 1fr }
+.panels section { padding: 0 24px 14px }
+.head { min-height: 66px }
+.head small { font-size: 13px; color: var(--sub); font-weight: 490; margin-left: 6px }
+.legend, .head a { font-size: 13px; color: var(--sub); font-weight: 540 }
+.head a:hover, td button:hover { color: var(--accent) }
+.legend i { width: 9px; height: 9px; border-radius: 3px; background: var(--accent); margin: 0 6px 0 14px }
+.legend i + i, .column i + i { background: #32c6ad }
+#chart { position: relative; display: flex; padding: 0 0 0 32px; margin: 19px 0 35px; height: 175px; font-size: 12px; color: var(--sub) }
+.grid { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between }
+.gridline { height: 0; line-height: 0; display: grid; align-items: center; grid-template-columns: 32px 1fr }
+.gridline::after { content: ""; border-top: 1px dashed var(--line) }
+.column { flex: 1; text-align: center; position: relative }
+.column div { display: flex; align-items: end; justify-content: center; height: 100%; gap: 4px }
+.column i { width: min(27%, 25px); background: linear-gradient(#9679ff, var(--accent)); border-radius: 5px 5px 1px 1px; position: relative }
+.column i span { white-space: nowrap; position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(100% + 3px); font-weight: 630; font-style: normal; color: #414152 }
+.column time { display: block; margin-top: 11px }
+.column:hover { background: #7145ee08 }
+#deadlines button { width: 100%; display: grid; grid-template-columns: 60px minmax(0,1fr) auto; gap: 11px; text-align: left; align-items: center; min-height: 46px; font-weight: 560 }
+#deadlines button + button { border-top: 1px solid #f0f0f5 }
+#deadlines button span { white-space: nowrap; text-overflow: ellipsis; overflow: hidden }
+#deadlines button:hover span { color: var(--accent) }
+#deadlines time { font-size: 13px; color: var(--sub); font-weight: 460 }
+#deadlines b, .urgent { background: #fff0eb; color: #cc4822; padding: 3px 6px; text-align: center; border-radius: 7px; font-weight: 660; font-size: 12px }
+#more span { gap: 19px }
+#webLink { color: var(--accent) }
+
+/* 사업 검색 및 수집 규칙 */
+#filterToggle { display: none }
+#search { padding: 20px 24px 15px; margin-bottom: 20px }
+#noticeForm, #ruleForm { display: grid; gap: 12px; align-items: end }
+#noticeForm { grid-template-columns: minmax(240px, 2.8fr) minmax(147px, 1.4fr) repeat(3,minmax(114px,1.1fr)) minmax(95px,1fr) auto auto }
+label { font-size: 13px; font-weight: 595; color: #4a4a54; min-width: 0 }
+input:not([type=checkbox]), select, form button, #ruleRows button {
+	min-width: 0; border: 1px solid #dedee7; background: white; border-radius: 9px; height: 40px; padding: 0 11px;
+	color: var(--ink); font-size: 14px; font-weight: 465;
+}
+label :is(input:not([type=checkbox]),select) { display: block; width: 100%; margin-top: 6px }
+input[type=checkbox] { accent-color: var(--accent); vertical-align: middle }
+input::placeholder { color: #81828c; font-size: 13px }
+input:hover, select:hover, form button:hover, #ruleRows button:hover { border-color: #afa1eb }
+form button { font-weight: 615; padding: 0 16px }
+form button.primary { background: var(--accent); color: white; border-color: transparent; padding-inline: 23px }
+form button.primary:hover { background: #4f2ecd }
+details, .discovery-panel p, #detail p { color: var(--sub); font-size: 13px }
+details { margin-top: 13px }
+summary { width: fit-content; font-weight: 550 }
+details[open] summary { margin-bottom: 6px }
+#sort { height: 35px; font-size: 13px }
+#filtersPage { overflow: hidden }
+.discovery-panel { padding: 22px 24px 0 }
+#ruleForm { grid-template-columns: 1fr 3fr 1fr 1fr auto auto; margin: 16px 0 }
+#ruleFeedback { margin-inline: 24px }
+#tryRule { background: #f6f5fc; border-radius: 12px; gap: 16px; padding: 16px; margin: 20px 24px 8px; flex-wrap: wrap }
+#tryRule input[type=text], #tryRule input[name=title] { flex: 1 }
+#tryRule button, #decision { color: var(--accent) }
+#decision:empty { display: none }
+#ruleTabs { flex-wrap: wrap; gap: 3px; color: var(--sub) }
+#ruleTabs button { padding: 7px 13px; border-radius: 9px }
+#ruleRows button { height: 31px; font-size: 13px; font-weight: 565; margin: 2px }
+#ruleRows [data-action=delete] { color: #bf4039 }
+#ruleRows [aria-pressed=true] { background: #e6f8f2; color: #04745b; border-color: transparent }
+
+/* 결과 목록 */
+#noticePage > section:not(#search) { overflow: hidden }
+#noticePage > section > .head, #filtersPage > .head { padding: 0 24px }
+.table-responsive { overflow: auto }
+table { width: 100%; border-collapse: collapse; text-align: left }
+th { background: #f9f9fc; color: var(--sub); font-size: 13px; font-weight: 560; white-space: nowrap; border-block: 1px solid var(--line); padding: 11px 10px }
+td { padding: 15px 10px; font-size: 14px }
+tr + tr td { border-top: 1px solid #ededf2 }
+tr:hover td { background: #faf9ff }
+:is(td,th):first-child { padding-left: 24px; white-space: nowrap }
+:is(td,th):last-child { padding-right: 24px }
+#resultTable :is(td,th):nth-child(4) { text-align: right; white-space: nowrap; font-weight: 570; padding-right: 23px }
+#resultTable td:nth-child(3) { color: #555661; width: 15% }
+#resultTable td:nth-child(2) { width: 38% }
+#resultTable.unified td:nth-child(2) { width: 30% }
+#resultTable :is(td,th):nth-child(n+5) { text-align: center; white-space: nowrap }
+#resultTable td:nth-child(2) button { font-weight: 630; font-size: 15px; text-align: left; line-height: 1.4 }
+#resultTable td:nth-child(2) button:hover { text-decoration: underline; text-underline-offset: 3px }
+#resultTable small { display: block; font-size: 12px; font-weight: 450; color: var(--sub); margin-top: 4px }
+#resultTable .posted-date { font-weight: 560 }
+#resultTable .posted-date time { margin-left: 3px }
+#resultTable .posted-date::before { content: ""; display: inline-block; width: 6px; height: 6px; margin: 0 6px 2px 0; background: currentColor; border-radius: 50% }
+#resultTable .posted-date.plan { color: #265fbb }
+#resultTable .posted-date.spec { color: #6542d4 }
+#resultTable .posted-date.bid { color: #087454 }
+#resultTable .deadline { display: inline-block; font-weight: 650; vertical-align: middle }
+#resultTable .deadline.opinion { color: #6542d4 }
+#resultTable .deadline.bid { color: #087454 }
+#resultTable .deadline small { display: block; margin: 3px 0 0; color: inherit; font-weight: 550 }
+#resultTable .deadline::before { content: ""; display: inline-block; width: 6px; height: 6px; margin: 0 6px 2px 0; background: currentColor; border-radius: 50% }
+#resultTable small.stage-number { color: #737480; font-size: 11.5px; letter-spacing: -.025em; white-space: nowrap }
+.tag, .step, .state { display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; padding: 4px 10px; font-size: 13px; font-weight: 600; border-radius: 8px; background: #f1f2f6; color: #555766 }
+.tag[data-kind="웹"], .step-spec { color: #6542d4; background: #f1edff }
+.tag[data-kind="정보화"], .step-plan { color: #265fbb; background: #edf4ff }
+.step[data-state="진행"], .state { background: #e4f8f0; color: #087454 }
+.step[data-state="취소"] { background: #fff1ed; color: #b0371e }
+.step:hover { box-shadow: inset 0 0 0 1px currentColor }
+.text-secondary { color: #adaeba }
+#resultTable b { font-size: 12px; margin-left: 5px }
+#pages:not(:empty), #rulePages:not(:empty) { padding: 14px 24px; border-top: 1px solid var(--line); justify-content: end; gap: 5px; color: var(--sub) }
+:is(#pages,#rulePages) span { margin-right: auto; font-size: 13px }
+:is(#pages,#rulePages) select { height: 34px; font-size: 13px }
+:is(#pages,#rulePages) svg { width: 16px }
+
+/* 상세 정보 */
+body:has(dialog[open]) { overflow: hidden }
+dialog { border: 0; border-radius: 21px; width: min(680px,94vw); max-height: 88dvh; padding: 0; color: inherit; box-shadow: 0 20px 70px #16113330 }
+dialog::backdrop { background: #16132658; backdrop-filter: blur(4px) }
+dialog .head { position: sticky; top: 0; padding: 0 22px 0 28px; background: white; border-bottom: 1px solid var(--line) }
+dialog .head h2 { font-size: 15px; color: var(--accent) }
+#detail { padding: 24px 28px 32px }
+#detail h2 { font-size: 22px; line-height: 1.38 }
+#detail :is(dl,p,h3) { margin-top: 20px }
+#detail dl { display: grid; grid-template-columns: 104px 1fr; padding: 18px 20px; gap: 10px; background: #f8f8fb; border-radius: 14px }
+#detail dt { color: var(--sub) }
+#detail dd { font-weight: 550 }
+#detail ul { padding: 0; list-style: none }
+#detail li { margin-top: 7px }
+#detail a { color: var(--accent); text-decoration: underline; text-underline-offset: 4px }
+
+@container (max-width: 1210px) {
+	#noticeForm { grid-template-columns: 1.6fr 1.2fr 1fr 1fr }
+	#ruleForm { grid-template-columns: 1fr 2fr 1fr }
+	.panels { grid-template-columns: 1fr 1fr }
+	#resultTable.unified { min-width: 0 }
+	#resultTable.unified td:nth-child(2) { width: 26% }
+	#metrics a { padding: 17px }
+}
+@container (max-width: 960px) {
+	.panels { grid-template-columns: 1fr }
+	#metrics, .panels { gap: 12px }
+	#metrics span { font-size: 13px; gap: 6px }
+	#metrics a { padding: 14px }
+	#filtersPage .head { flex-wrap: wrap; padding-block: 12px }
+	#tryRule input[name=title] { flex-basis: 60% }
+}
+@container (max-width: 760px) {
+	main { --radius: 14px; padding-inline: 14px }
+	.title { margin: 18px 0 14px; gap: 5px }
+	.actions { font-size: 11px; gap: 6px }
+	h1 { font-size: 23px }
+	h2 { font-size: 16px }
+	#metrics, #noticeForm, #ruleForm { grid-template-columns: repeat(2, minmax(0,1fr)) }
+	#metrics strong { font-size: 28px }
+	#metrics small { font-size: 13px }
+	#metrics span svg { width: 27px; height: 27px; padding: 5px }
+	#metrics, .panels { margin-bottom: 12px }
+	.panels section { padding-inline: 14px }
+	.head { min-height: 56px; gap: 6px; flex-wrap: wrap }
+	.head small, .head a, .legend { font-size: 11px }
+	.legend i { margin-left: 8px }
+	#chart { padding-left: 20px; font-size: 10px; height: 145px }
+	.gridline { grid-template-columns: 20px 1fr }
+	.column div { gap: 2px }
+	#deadlines button { grid-template-columns: 48px minmax(0,1fr) auto; font-size: 13px; gap: 7px }
+	#deadlines time { font-size: 11px }
+	#noticePage > section > .head, #filtersPage > .head, #search, .discovery-panel { padding-inline: 14px }
+	#more span { gap: 9px }
+	#more { margin-left: auto }
+	#noticeForm { grid-template-columns: 1fr auto auto; gap: 8px }
+	#noticeForm label:first-child { grid-column: 1/-1 }
+	#noticeForm label:not(:first-child) { grid-column: span 3 }
+	#noticeForm:not(.expanded) label:not(:first-child) { display: none }
+	#filterToggle { display: block; text-align: left; color: var(--accent) }
+	#filtersPage table { min-width: 0 }
+	#filtersPage thead { position: absolute; clip-path: inset(50%) }
+	#filtersPage :is(table,tbody) { display: block }
+	#ruleRows tr { display: grid; grid-template-columns: 1fr auto; padding: 12px 14px; border-top: 1px solid var(--line); align-items: center }
+	#ruleRows tr td { padding: 0; border: 0 }
+	#ruleRows td:nth-child(2) { font-size: 16px; font-weight: 650; grid-area: 1/1 }
+	#ruleRows td:first-child { grid-area: 2/1; color: var(--sub) }
+	#ruleRows td:nth-child(3) { grid-area: 3/1; color: var(--sub) }
+	#ruleRows td:nth-child(4) { grid-area: 1/2; text-align: right }
+	#ruleRows td:nth-child(5) { grid-area: 2/2/4/3 }
+	#tryRule { margin-inline: 14px; gap: 10px }
+	#ruleTabs button { padding: 6px; font-size: 12px }
+	#ruleSearch { width: 100% }
+	#pages:not(:empty), #rulePages:not(:empty) { gap: 0; padding-inline: 9px; flex-wrap: wrap }
+	#detail { padding: 16px }
+	#detail dl { grid-template-columns: 72px 1fr; padding: 14px }
+	#detail h2 { font-size: 19px }
+}
+@container (max-width: 1110px) {
+	#resultTable, #resultTable.unified { display: block; min-width: 0 }
+	#resultTable thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden }
+	#resultTable tbody { display: block }
+	#resultTable tr { display: grid; grid-template-columns: 1fr 1fr auto; align-items: start; padding: 16px 14px; gap: 8px; border-top: 1px solid var(--line) }
+	#resultTable.unified tr td:nth-child(n), #resultTable tr td:nth-child(n) { border: 0; width: auto; padding: 0; font-size: 13px; text-align: left }
+	#resultTable td:nth-child(2), #resultTable td[colspan] { grid-column: 1/-1 }
+	#resultTable td:nth-child(3) { grid-column: 1/3 }
+	#resultTable tr td:nth-child(4) { text-align: right }
+	#resultTable td:nth-child(4):not(.unknown)::after { content: "원" }
+	#resultTable td:nth-child(5) { grid-column: 1 }
+	#resultTable tr td:last-child:not([colspan]) { grid-row: 1; grid-column: 2/4; text-align: right }
+	#resultTable tr td:last-child .deadline small { margin-top: 0 }
+	#resultTable.unified tr td:nth-child(n+5):not(:last-child) { text-align: center; padding-top: 9px; border-top: 1px dashed var(--line) }
+	.unified td:nth-child(5)::before { content: "발주계획" }
+	.unified td:nth-child(6)::before { content: "사전규격" }
+	.unified td:nth-child(7)::before { content: "입찰공고" }
+	.unified td::before { display: block; font-size: 12px; color: var(--sub); margin-bottom: 4px }
+	#resultTable td:nth-child(4) { justify-self: end }
+	#resultTable td:nth-child(4):not(.unknown) { min-width: max-content }
+	#resultTable td:first-child[colspan] { white-space: normal }
+}
+@container (min-width: 761px) and (max-width: 1110px) {
+	#resultTable tbody { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)) }
+	#resultTable tr:nth-child(even) { border-left: 1px solid var(--line) }
+	#resultTable tr { padding: 18px 20px; grid-template-rows: auto 1fr auto auto }
+	#resultTable tr:has([colspan]) { grid-column: 1/-1 }
+}
+@container (max-width: 1110px) {
+	#resultTable.unified tr { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+	#resultTable small.stage-number { font-size: 10.5px; white-space: normal }
+	#resultTable.unified tr td:nth-child(3) { padding-right: 18px }
+}
+@container (max-width: 370px) {
+	#resultTable.unified tr { padding-inline: 8px; gap: 8px 3px }
+	#resultTable small.stage-number { font-size: 9.5px; letter-spacing: -.04em }
+}
+@media (prefers-reduced-motion: reduce) {
+	* { transition: none !important }
+}
+
+/* 계정 */
+.account { position: relative; margin: 0; color: var(--ink); font-size: 14px }
+.account .team { width: auto; margin-bottom: 0; list-style: none }
+.account .team::-webkit-details-marker { display: none }
+.team span { flex-shrink: 0 }
+.team div { overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+.team svg { margin-left: auto; color: var(--sub); width: 16px }
+.compact .team svg { display: none }
+.account[open] svg { transform: rotate(180deg) }
+.account-actions { position: absolute; left: 12px; bottom: 100%; width: 194px; padding: 7px; border: 1px solid var(--line); border-radius: 14px; background: white; box-shadow: 0 8px 28px #24154f18 }
+.account-actions :is(a, button) { display: block; width: 100%; text-align: left; border: none; padding: 10px 12px; border-radius: 8px; font-weight: 550 }
+.account-actions :is(a, button):hover { color: var(--accent); background: var(--wash) }
+.auth { min-height: 100dvh; display: grid; place-items: center; padding: 28px 18px; background: radial-gradient(ellipse at top left,#f1eeff,transparent 65%), #f7f8fb }
+.auth main { width: min(958px,100%); margin: 0; padding: 10px; display: grid; grid-template-columns: 46% 54%; background: white; border: 1px solid #eae9f1; border-radius: 30px; box-shadow: 0 24px 85px #2c195a0d }
+.auth-art { display: flex; flex-direction: column; min-height: 550px; padding: 33px; overflow: hidden; border-radius: 22px; background: linear-gradient(145deg,#f2f0ff,#e5dfff 65%,#cabdff) }
+.auth-art p { margin: 48px 0 14px; font-size: clamp(26px,3vw,36px); font-weight: 760; letter-spacing: -.05em; line-height: 1.27 }
+.auth-art span { color: #605979; font-size: 15px }
+.auth-art svg { width: calc(100% + 66px); height: auto; margin: auto -33px -33px; padding-top: 16px }
+.auth-panel { width: 100%; max-width: 448px; padding: 38px; margin: auto }
+.auth-panel h1 { font-size: 30px }
+.auth-panel p { margin: 7px 0 23px; color: var(--sub); font-size: 15px }
+.auth-panel p[role] { border-radius: 10px; font-size: 14px; padding: 12px; color: #087454; background: #e4f8f0 }
+.auth-panel p[role=alert] { color: #ac321e; background: #fff0eb }
+.auth-panel label { display: block; margin: 14px 0; font-size: 14px }
+.auth-panel input:not([type=hidden]), .auth-panel button.primary { width: 100%; height: 47px; border-radius: 11px; font-size: 15px; padding-inline: 15px }
+.auth-panel input[readonly] { background: #f7f7fa; color: var(--sub) }
+.auth-panel button.primary { margin-top: 9px; box-shadow: 0 4px 12px #6542e920 }
+.auth-links, .code-row { display: flex; justify-content: center; align-items: center; gap: 22px; margin-top: 22px; color: var(--sub); font-weight: 540 }
+.auth-links a + a, .code-row button { color: var(--accent); font-weight: 650 }
+.code-row { margin: 14px 0 6px; justify-content: space-between; font-size: 13px; gap: 6px }
+.auth-panel .code-row label { margin: 0 }
+.auth-panel small[role=status] { display: block; margin-top: 6px; color: #087454 }
+.code-row button { border: none; padding: 0; height: auto; font-size: inherit }
+.auth-panel :is(a,.code-row button):hover { text-decoration: underline }
+@media (max-width: 740px) {
+	.auth main { display: block; max-width: 465px; padding: 0 }
+	.auth-art { min-height: 0; background: none; padding: 28px 26px 0 }
+	.auth-art div, .auth-art svg { display: none }
+	.auth-panel { padding: 26px; max-width: none }
+	.auth-panel h1 { font-size: 25px }
+	.auth-links { gap: 15px }
+}
+
+#resultTable .copy-number {
+	background: none;
+	border: 0;
+	padding: 2px 0;
+	color: inherit;
+	font: inherit;
+	letter-spacing: inherit;
+	cursor: copy;
+}
+#resultTable .copy-number:is(:hover, :focus-visible) {
+	color: #6542d4;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+#copyFeedback {
+	position: fixed;
+	z-index: 100;
+	bottom: 28px;
+	left: 50%;
+	transform: translateX(-50%);
+	padding: 10px 18px;
+	border-radius: 12px;
+	background: #211d32;
+	color: white;
+	font-size: 14px;
+	white-space: nowrap;
+	pointer-events: none;
+}

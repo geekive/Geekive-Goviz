@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "mybatis-3-mapper.dtd">
+
+<mapper namespace="com.geekive.goviz.mapper.PlanMapper">
+
+	<sql id="filters">
+		<where>
+			<if test="q != ''">
+				AND (LOCATE(#{q}, TITLE) OR LOCATE(#{q}, AGENCY) OR LOCATE(#{q}, PLAN_NO))
+			</if>
+			<if test="month != ''">
+				AND CONCAT(PLAN_YEAR, '-', LPAD(PLAN_MONTH, 2, '0')) = #{month}
+			</if>
+		</where>
+	</sql>
+
+	<select id="count" resultType="int">
+		SELECT
+			COUNT(*)
+		FROM ORDER_PLAN
+		<include refid="filters"/>
+	</select>
+
+	<select id="list" resultType="map">
+		SELECT
+			P.PLAN_UID                                        AS planUid
+			, BUSINESS_UID                                  AS businessUid
+			, PLAN_NO                                       AS no
+			, TITLE                                         AS title
+			, AGENCY                                        AS agency
+			, CONCAT(PLAN_YEAR,'-',LPAD(PLAN_MONTH,2,'0'))  AS planned
+			, AMOUNT                                        AS amount
+			, METHOD                                        AS method
+			, POSTED_AT                                     AS posted
+			, SPEC_CHECKED_AT                               AS specCheckedAt
+			, S.SPEC_NO                                     AS specNo
+			, S.MATCH_TYPE                                  AS specMatch
+			, S.FILE_COUNT                                  AS specFiles
+		FROM ORDER_PLAN P
+		LEFT JOIN PRE_SPEC S ON S.SPEC_UID = (
+			SELECT X.SPEC_UID
+			FROM PRE_SPEC X
+			WHERE X.PLAN_UID = P.PLAN_UID
+			ORDER BY X.REGISTERED_AT DESC, X.SPEC_NO DESC
+			LIMIT 1
+		)
+		<include refid="filters"/>
+		ORDER BY
+			POSTED_AT DESC, PLAN_NO DESC
+		LIMIT 15 OFFSET #{offset}
+	</select>
+
+	<insert id="upsert">
+		INSERT INTO ORDER_PLAN (
+			PLAN_UID
+			, BUSINESS_UID
+			, PLAN_NO
+			, TITLE
+			, AGENCY
+			, PLAN_YEAR
+			, PLAN_MONTH
+			, AMOUNT
+			, METHOD
+			, POSTED_AT
+			, FROM_NOTICE
+		) VALUES
+		<foreach collection="rows" item="r" separator=",">
+			(
+				#{r.uid}
+				, (SELECT COALESCE(MASTER_UID, BUSINESS_UID) FROM BUSINESS WHERE SOURCE_TYPE = 'PLAN' AND SOURCE_NO = #{r.sourceNo})
+				, #{r.orderPlanUntyNo}
+				, #{r.bizNm}
+				, #{r.orderInsttNm}
+				, #{r.orderYear}
+				, #{r.orderMnth}
+				, #{r.sumOrderAmt}
+				, #{r.cntrctMthdNm}
+				, #{r.nticeDt}
+				, COALESCE(#{r.fromNotice}, 0)
+			)
+		</foreach>
+		ON DUPLICATE KEY UPDATE
+			TITLE         = VALUES(TITLE)
+			, AGENCY      = VALUES(AGENCY)
+			, PLAN_YEAR   = VALUES(PLAN_YEAR)
+			, PLAN_MONTH  = VALUES(PLAN_MONTH)
+			, AMOUNT      = VALUES(AMOUNT)
+			, METHOD      = VALUES(METHOD)
+			, POSTED_AT   = VALUES(POSTED_AT)
+			, FROM_NOTICE = VALUES(FROM_NOTICE)
+			, FETCHED_AT  = CURRENT_TIMESTAMP
+	</insert>
+
+</mapper>

@@ -1,0 +1,404 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "mybatis-3-mapper.dtd">
+
+<mapper namespace="com.geekive.goviz.mapper.NoticeMapper">
+
+	<sql id="latest">
+		WITH latest AS (
+
+			SELECT
+				n.*
+				, CASE
+					WHEN KIND LIKE '%취소%' THEN '취소'
+					WHEN CLOSE_AT IS NULL THEN '마감일 미정'
+					WHEN CLOSE_AT &lt;= NOW() THEN '마감'
+					ELSE '진행'
+				END AS state
+				, CASE
+					WHEN REPLACE(TITLE, ' ', '') REGEXP #{webTitle} OR TITLE REGEXP #{webWord} THEN '웹'
+					WHEN INFO_YN = 'Y' THEN '정보화'
+					ELSE '기타 IT'
+				END AS category
+				, DATEDIFF(CLOSE_AT, CURDATE()) AS remaining
+			FROM
+				BID_NOTICE n
+			WHERE
+				NOT EXISTS (
+					SELECT 1
+					FROM BID_NOTICE b
+					WHERE b.NOTICE_NO = n.NOTICE_NO
+						AND b.NOTICE_ORD &gt; n.NOTICE_ORD
+				)
+		)
+	</sql>
+
+	<sql id="fields">
+		NOTICE_UID                                 AS noticeUid
+		, BUSINESS_UID                             AS businessUid
+		, NOTICE_NO                                AS no
+		, NOTICE_ORD                               AS ord
+		, TITLE                                    AS title
+		, AGENCY                                   AS agency
+		, KIND                                     AS kind
+		, BUDGET                                   AS amount
+		, state
+		, category
+		, remaining
+		, DATE_FORMAT(CLOSE_AT, '%Y-%m-%d %H:%i')  AS deadline
+	</sql>
+
+	<sql id="filters">
+		FROM
+			latest
+		<where>
+			<if test="q != ''">
+				AND (LOCATE(#{q}, TITLE) OR LOCATE(#{q}, AGENCY) OR LOCATE(#{q}, CLIENT) OR LOCATE(#{q}, NOTICE_NO))
+			</if>
+			<if test="category == '정보화'">
+				AND INFO_YN = 'Y'
+			</if>
+			<if test="category != '' and category != 'candidate' and category != '정보화'">
+				AND category = #{category}
+			</if>
+			<include refid="workStatus"/>
+		</where>
+	</sql>
+
+	<sql id="workStatus">
+		<!-- 한 공고가 운영과 개발 양쪽에 해당할 수 있다. -->
+		<choose>
+			<when test="work == 'maintenance'">
+				AND REPLACE(TITLE, ' ', '') REGEXP '운영|유지|보수|관리용역|안정화|기술지원'
+			</when>
+			<when test="work == 'development'">
+				AND REPLACE(TITLE, ' ', '') REGEXP '구축|개발|제작|도입|신설'
+			</when>
+			<when test="work == 'upgrade'">
+				AND REPLACE(TITLE, ' ', '') REGEXP '고도화|개선|개편|개량|리뉴얼|재구축|전환|개발개선'
+			</when>
+		</choose>
+		<if test="status != ''">
+			AND state = #{status}
+		</if>
+		<if test="due > 0">
+			AND state = '진행' AND remaining BETWEEN 0 AND #{due}
+		</if>
+	</sql>
+
+	<!-- 공고별 최신 차수, 공고가 연결되지 않은 규격, 아직 후속 자료가 없는 발주계획 순으로 합친다. -->
+	<sql id="discovery">
+		<include refid="latest"/>
+		, links AS (
+			SELECT
+				N.NOTICE_UID
+				, S.SPEC_UID
+				, IF(N.PLAN_NO IS NULL, S.PLAN_UID, P.PLAN_UID) AS PLAN_UID
+			FROM latest N
+			LEFT JOIN PRE_SPEC S ON S.SPEC_NO = N.SPEC_NO
+			LEFT JOIN ORDER_PLAN P ON P.PLAN_NO = N.PLAN_NO
+
+			UNION ALL
+
+			SELECT NULL, S.SPEC_UID, S.PLAN_UID
+			FROM PRE_SPEC S
+			WHERE NOT EXISTS (SELECT 1 FROM latest N WHERE N.SPEC_NO = S.SPEC_NO)
+		)
+		, entries AS (
+			SELECT * FROM links
+			UNION ALL
+			SELECT NULL, NULL, P.PLAN_UID
+			FROM ORDER_PLAN P
+			WHERE NOT EXISTS (SELECT 1 FROM links L WHERE L.PLAN_UID = P.PLAN_UID)
+		)
+		, discovered AS (
+			SELECT
+				COALESCE(N.NOTICE_UID, S.SPEC_UID, P.PLAN_UID) AS ROW_UID
+				, N.NOTICE_UID
+				, COALESCE(N.BUSINESS_UID, S.BUSINESS_UID, P.BUSINESS_UID) AS BUSINESS_UID
+				, N.NOTICE_NO
+				, N.NOTICE_ORD
+				, N.CLIENT
+				, N.KIND
+				, N.CLOSE_AT
+				, N.state
+				, N.remaining
+				, COALESCE(N.TITLE, S.TITLE, P.TITLE) AS TITLE
+				, COALESCE(N.AGENCY, S.AGENCY, P.AGENCY) AS AGENCY
+				, COALESCE(N.BUDGET, S.AMOUNT, P.AMOUNT) AS BUDGET
+				, COALESCE(N.POSTED_AT, S.REGISTERED_AT, CAST(P.POSTED_AT AS DATETIME)) AS POSTED_AT
+				, CASE WHEN N.POSTED_AT IS NOT NULL THEN 'bid'
+					WHEN S.REGISTERED_AT IS NOT NULL THEN 'spec'
+					WHEN P.POSTED_AT IS NOT NULL THEN 'plan' END AS POSTED_STAGE
+				, COALESCE(N.PLAN_NO, P.PLAN_NO) AS PLAN_REF
+				, P.TITLE AS PLAN_TITLE
+				, P.AGENCY AS PLAN_AGENCY
+				, P.METHOD
+				, P.POSTED_AT AS PLAN_POSTED
+				, P.AMOUNT AS PLAN_AMOUNT
+				, CONCAT(P.PLAN_YEAR, '-', LPAD(P.PLAN_MONTH, 2, '0')) AS PLANNED
+				, COALESCE(N.SPEC_NO, S.SPEC_NO) AS SPEC_REF
+				, S.TITLE AS SPEC_TITLE
+				, S.AGENCY AS SPEC_AGENCY
+				, S.AMOUNT AS SPEC_AMOUNT
+				, S.REGISTERED_AT
+				, S.OPINION_END
+				, S.FILES_JSON AS SPEC_FILES
+				, P.FROM_NOTICE + 0 AS PLAN_SOURCE
+				, N.LINK_STATUS
+				, IF(N.PLAN_NO IS NULL, S.MATCH_TYPE, 'REFERENCE') AS MATCH_TYPE
+				, CASE
+					WHEN N.NOTICE_NO IS NOT NULL THEN N.category
+					WHEN REPLACE(COALESCE(S.TITLE, P.TITLE), ' ', '') REGEXP #{webTitle}
+						OR COALESCE(S.TITLE, P.TITLE) REGEXP #{webWord} THEN '웹'
+					ELSE '기타 IT'
+				END AS category
+			FROM entries E
+			LEFT JOIN latest N ON N.NOTICE_UID = E.NOTICE_UID
+			LEFT JOIN PRE_SPEC S ON S.SPEC_UID = E.SPEC_UID
+			LEFT JOIN ORDER_PLAN P ON P.PLAN_UID = E.PLAN_UID
+		)
+	</sql>
+
+	<select id="discover" resultType="map">
+		<include refid="discovery"/>
+		SELECT
+			<include refid="fields"/>
+			, PLAN_REF        AS planNo
+			, PLAN_TITLE      AS planTitle
+			, PLAN_AGENCY     AS planAgency
+			, PLAN_AMOUNT     AS planAmount
+			, PLAN_POSTED     AS planPosted
+			, PLANNED         AS planned
+			, METHOD          AS method
+			, SPEC_REF        AS specNo
+			, SPEC_TITLE      AS specTitle
+			, SPEC_AGENCY     AS specAgency
+			, SPEC_AMOUNT     AS specAmount
+			, SPEC_FILES      AS specFiles
+			, POSTED_STAGE    AS postedStage
+			, PLAN_SOURCE     AS planSource
+			, LINK_STATUS     AS linkStatus
+			, MATCH_TYPE      AS matchType
+			, DATE_FORMAT(REGISTERED_AT, '%Y-%m-%d %H:%i') AS registered
+			, DATE_FORMAT(OPINION_END, '%Y-%m-%d %H:%i') AS opinionEnd
+			, DATE_FORMAT(POSTED_AT, '%Y-%m-%d') AS posted
+			, COUNT(*) OVER() AS totalRows
+		FROM discovered
+		<where>
+			<choose>
+				<when test="stage == 'plan'">AND PLAN_TITLE IS NOT NULL</when>
+				<when test="stage == 'spec'">AND REGISTERED_AT IS NOT NULL</when>
+				<when test="stage == 'early'">AND SPEC_REF IS NOT NULL AND NOTICE_NO IS NULL</when>
+				<when test="stage == 'bid'">AND NOTICE_NO IS NOT NULL</when>
+			</choose>
+			<if test="month != ''">AND PLANNED = #{month}</if>
+			<if test="q != ''">
+				AND (LOCATE(#{q}, TITLE) OR LOCATE(#{q}, AGENCY) OR LOCATE(#{q}, CLIENT)
+					OR LOCATE(#{q}, PLAN_REF) OR LOCATE(#{q}, SPEC_REF) OR LOCATE(#{q}, NOTICE_NO)
+					OR LOCATE(#{q}, PLAN_TITLE) OR LOCATE(#{q}, SPEC_TITLE)
+					OR LOCATE(#{q}, PLAN_AGENCY) OR LOCATE(#{q}, SPEC_AGENCY))
+			</if>
+			<if test="category != ''">AND category = #{category}</if>
+			<include refid="workStatus"/>
+		</where>
+		ORDER BY
+			<choose>
+				<when test="sort == 'price'">BUDGET DESC,</when>
+				<when test="sort == 'due'">state = '진행' DESC, CLOSE_AT IS NULL, CLOSE_AT,</when>
+			</choose>
+			POSTED_AT DESC, ROW_UID DESC
+		LIMIT 10 OFFSET #{offset}
+	</select>
+
+	<select id="count" resultType="int">
+		<include refid="latest"/>
+		SELECT
+			COUNT(*)
+		<include refid="filters"/>
+	</select>
+
+	<select id="list" resultType="map">
+		<include refid="latest"/>
+		SELECT
+			<include refid="fields"/>
+		<include refid="filters"/>
+		ORDER BY
+			<choose>
+				<when test="sort == 'price'">
+					BUDGET DESC,
+				</when>
+				<when test="sort == 'new'">
+					POSTED_AT DESC,
+				</when>
+				<otherwise>
+					state = '진행' DESC, CLOSE_AT IS NULL, CLOSE_AT,
+				</otherwise>
+			</choose>
+			NOTICE_NO DESC
+		LIMIT 10 OFFSET #{offset}
+	</select>
+
+	<select id="metrics" resultType="map">
+		<include refid="latest"/>
+		SELECT
+			COUNT(*)                                           AS total
+			, SUM(state = '진행')                                AS active
+			, SUM(state = '진행' AND category = '웹')             AS web
+			, SUM(state = '진행' AND remaining BETWEEN 0 AND 3)  AS soon
+			, DATE_FORMAT(MAX(FETCHED_AT), '%Y-%m-%d %H:%i')   AS fetched
+		FROM
+			latest
+	</select>
+
+	<select id="days" resultType="map">
+		<include refid="latest"/>
+		SELECT
+			DATEDIFF(CURDATE(), POSTED_AT)  AS age
+			, COUNT(*)                      AS total
+			, SUM(category = '웹')           AS web
+		FROM
+			latest
+		WHERE
+			POSTED_AT >= CURDATE() - INTERVAL 6 DAY
+		GROUP BY
+			age
+	</select>
+
+	<select id="soon" resultType="map">
+		<include refid="latest"/>
+		SELECT
+			<include refid="fields"/>
+		FROM
+			latest
+		WHERE
+			state = '진행' AND remaining BETWEEN 0 AND 3
+		ORDER BY
+			CLOSE_AT, NOTICE_NO DESC
+		LIMIT 5
+	</select>
+
+	<select id="candidates" resultType="map">
+		<include refid="latest"/>
+		SELECT
+			<include refid="fields"/>
+		FROM
+			latest
+		WHERE
+			state = '진행'
+		ORDER BY
+			CLOSE_AT, NOTICE_NO DESC
+		LIMIT 5
+	</select>
+
+	<select id="detail" resultType="map">
+		SELECT
+			NOTICE_UID                                  AS noticeUid
+			, BUSINESS_UID                              AS businessUid
+			, NOTICE_NO                                 AS no
+			, NOTICE_ORD                                AS ord
+			, TITLE                                     AS title
+			, AGENCY                                    AS agency
+			, CLIENT                                    AS client
+			, KIND                                      AS kind
+			, BUDGET                                    AS amount
+			, ESTIMATE                                  AS estimate
+			, INFO_YN                                   AS info
+			, CONTRACT_METHOD                           AS contractMethod
+			, AWARD_METHOD                              AS awardMethod
+			, DATE_FORMAT(POSTED_AT, '%Y-%m-%d %H:%i')  AS posted
+			, DATE_FORMAT(START_AT, '%Y-%m-%d %H:%i')   AS startAt
+			, DATE_FORMAT(CLOSE_AT, '%Y-%m-%d %H:%i')   AS deadline
+			, DATE_FORMAT(OPEN_AT, '%Y-%m-%d %H:%i')    AS openAt
+			, DETAIL_URL                                AS url
+			, FILES_JSON                                AS files
+		FROM
+			BID_NOTICE
+		WHERE
+			NOTICE_NO = #{no}
+		ORDER BY
+			NOTICE_ORD DESC
+	</select>
+
+	<select id="existing" resultType="string">
+		SELECT
+			DISTINCT NOTICE_NO
+		FROM
+			BID_NOTICE
+		WHERE
+			NOTICE_NO IN
+		<foreach collection="numbers" item="no" open="(" separator="," close=")">#{no}</foreach>
+	</select>
+
+	<insert id="upsert">
+		INSERT INTO BID_NOTICE (
+			NOTICE_UID
+			, BUSINESS_UID
+			, NOTICE_NO
+			, NOTICE_ORD
+			, TITLE
+			, AGENCY
+			, CLIENT
+			, KIND
+			, POSTED_AT
+			, START_AT
+			, CLOSE_AT
+			, OPEN_AT
+			, BUDGET
+			, ESTIMATE
+			, INFO_YN
+			, CONTRACT_METHOD
+			, AWARD_METHOD
+			, DETAIL_URL
+			, FILES_JSON
+			, PLAN_NO
+			, SPEC_NO
+		) VALUES
+		<foreach collection="rows" item="r" separator=",">
+			(
+				#{r.uid}
+				, (SELECT COALESCE(MASTER_UID, BUSINESS_UID) FROM BUSINESS WHERE SOURCE_TYPE = 'NOTICE' AND SOURCE_NO = #{r.sourceNo})
+				, #{r.bidNtceNo}
+				, #{r.bidNtceOrd}
+				, #{r.bidNtceNm}
+				, #{r.ntceInsttNm}
+				, #{r.dminsttNm}
+				, #{r.ntceKindNm}
+				, #{r.bidNtceDt}
+				, #{r.bidBeginDt}
+				, #{r.bidClseDt}
+				, #{r.opengDt}
+				, #{r.asignBdgtAmt}
+				, #{r.presmptPrce}
+				, #{r.infoBizYn}
+				, #{r.cntrctCnclsMthdNm}
+				, #{r.sucsfbidMthdNm}
+				, #{r.bidNtceDtlUrl}
+				, #{r.files}
+				, #{r.orderPlanUntyNo}
+				, #{r.bfSpecRgstNo}
+			)
+		</foreach>
+		ON DUPLICATE KEY UPDATE
+			TITLE              = VALUES(TITLE)
+			, AGENCY           = VALUES(AGENCY)
+			, CLIENT           = VALUES(CLIENT)
+			, KIND             = VALUES(KIND)
+			, POSTED_AT        = VALUES(POSTED_AT)
+			, START_AT         = VALUES(START_AT)
+			, CLOSE_AT         = VALUES(CLOSE_AT)
+			, OPEN_AT          = VALUES(OPEN_AT)
+			, BUDGET           = VALUES(BUDGET)
+			, ESTIMATE         = VALUES(ESTIMATE)
+			, INFO_YN          = VALUES(INFO_YN)
+			, CONTRACT_METHOD  = VALUES(CONTRACT_METHOD)
+			, AWARD_METHOD     = VALUES(AWARD_METHOD)
+			, DETAIL_URL       = VALUES(DETAIL_URL)
+			, FILES_JSON       = VALUES(FILES_JSON)
+			, LINK_STATUS      = IF((VALUES(PLAN_NO) IS NOT NULL AND NOT (PLAN_NO &lt;=> VALUES(PLAN_NO)))
+				OR (VALUES(SPEC_NO) IS NOT NULL AND NOT (SPEC_NO &lt;=> VALUES(SPEC_NO))), NULL, LINK_STATUS)
+			, PLAN_NO          = COALESCE(VALUES(PLAN_NO), PLAN_NO)
+			, SPEC_NO          = COALESCE(VALUES(SPEC_NO), SPEC_NO)
+			, FETCHED_AT       = CURRENT_TIMESTAMP
+	</insert>
+
+</mapper>

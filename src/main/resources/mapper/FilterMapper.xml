@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "mybatis-3-mapper.dtd">
+
+<mapper namespace="com.geekive.goviz.mapper.FilterMapper">
+
+	<select id="list" resultType="map">
+		SELECT
+			FILTER_UID     AS id
+			, FILTER_TYPE  AS type
+			, KEYWORD      AS keyword
+			, MATCH_MODE   AS mode
+			, ENABLED+0    AS enabled
+		FROM
+			COLLECTION_FILTER
+		ORDER BY
+			FILTER_TYPE, KEYWORD
+	</select>
+
+	<select id="active" resultType="map">
+		SELECT
+			FILTER_TYPE   AS type
+			, KEYWORD     AS keyword
+			, MATCH_MODE  AS mode
+		FROM
+			COLLECTION_FILTER
+		WHERE
+			ENABLED = 1
+		ORDER BY
+			FIELD(FILTER_TYPE, 'WEB', 'EXCLUDE', 'IT'), FILTER_ID
+	</select>
+
+	<insert id="insert">
+		INSERT INTO COLLECTION_FILTER (
+			FILTER_UID
+			, FILTER_TYPE
+			, KEYWORD
+			, MATCH_MODE
+			, ENABLED
+		) VALUES (
+			#{id}
+			, #{type}
+			, #{keyword}
+			, #{mode}
+			, #{enabled}
+		)
+	</insert>
+
+	<update id="update">
+		UPDATE COLLECTION_FILTER
+		SET
+			FILTER_TYPE   = #{type}
+			, KEYWORD     = #{keyword}
+			, MATCH_MODE  = #{mode}
+			, ENABLED     = #{enabled}
+		WHERE
+			FILTER_UID = #{id}
+	</update>
+
+	<delete id="delete">
+		DELETE
+		FROM
+			COLLECTION_FILTER
+		WHERE
+			FILTER_UID = #{id}
+	</delete>
+
+</mapper>

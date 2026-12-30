@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "mybatis-3-mapper.dtd">
+
+<mapper namespace="com.geekive.goviz.mapper.BusinessMapper">
+	<!-- 동일 원천 번호의 재수집과 후속 차수는 최초 사업 UID를 유지한다. -->
+
+	<insert id="ensure">
+		INSERT INTO BUSINESS (
+			BUSINESS_UID
+			, SOURCE_TYPE
+			, SOURCE_NO
+		) VALUES
+		<foreach collection="rows" item="r" separator=",">
+			(
+				#{r.businessUid}
+				, #{source}
+				, #{r.sourceNo}
+			)
+		</foreach>
+		ON DUPLICATE KEY UPDATE
+			BUSINESS_UID  = BUSINESS_UID
+	</insert>
+
+</mapper>

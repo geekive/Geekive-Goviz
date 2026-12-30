@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "mybatis-3-mapper.dtd">
+
+<mapper namespace="com.geekive.goviz.mapper.PreSpecMapper">
+
+	<select id="targets" resultType="com.geekive.goviz.mapper.PreSpecMapper$Plan">
+		SELECT
+			PLAN_UID                  AS uid
+			, PLAN_NO                 AS no
+			, TITLE                   AS title
+			, AGENCY                  AS agency
+			, AMOUNT                  AS amount
+			, COALESCE(DATE(SPEC_CHECKED_AT), IF(FROM_NOTICE > 0, CURDATE(), DATE(POSTED_AT))) AS since
+		FROM
+			ORDER_PLAN
+	</select>
+
+	<select id="samples" resultType="com.geekive.goviz.mapper.PreSpecMapper$Sample">
+		SELECT S.SPEC_NO, S.TITLE, S.AGENCY, S.AMOUNT, S.REF_PLAN_NO, V.ANSWER
+		FROM PRE_SPEC S
+		LEFT JOIN (
+			SELECT N.VERIFIED_SPEC_NO, MIN(N.VERIFIED_PLAN_NO) AS ANSWER
+			FROM BID_NOTICE N
+			WHERE N.LINK_STATUS='VERIFIED' AND N.VERIFIED_SPEC_NO IS NOT NULL
+				AND NOT EXISTS (SELECT 1 FROM BID_NOTICE X WHERE X.NOTICE_NO=N.NOTICE_NO AND X.NOTICE_ORD>N.NOTICE_ORD)
+			GROUP BY N.VERIFIED_SPEC_NO HAVING COUNT(DISTINCT N.VERIFIED_PLAN_NO)=1
+		) V ON V.VERIFIED_SPEC_NO=S.SPEC_NO
+		WHERE V.ANSWER IS NOT NULL OR (S.MATCH_TYPE NOT IN ('OFFICIAL','REFERENCE')
+			AND NOT EXISTS (SELECT 1 FROM BID_NOTICE N WHERE N.SPEC_NO=S.SPEC_NO))
+	</select>
+
+	<update id="predict">
+		UPDATE PRE_SPEC SET PLAN_UID=#{uid}, MATCH_TYPE=#{method}
+		WHERE SPEC_NO=#{no} AND MATCH_TYPE IN ('CANDIDATE','MODEL','STANDALONE')
+	</update>
+
+
+	<insert id="upsert">
+		INSERT INTO PRE_SPEC (
+			SPEC_UID
+			, SPEC_NO
+			, PLAN_UID
+			, MATCH_TYPE
+			, REGISTERED_AT
+			, FILE_COUNT
+			, TITLE
+			, AGENCY
+			, AMOUNT
+			, OPINION_END
+			, FILES_JSON
+			, REF_PLAN_NO
+		) VALUES
+		<foreach collection="rows" item="row" separator=",">
+			(
+				#{row.uid}
+				, #{row.no}
+				, #{row.planUid}
+				, #{row.matchType}
+				, #{row.registeredAt}
+				, #{row.fileCount}
+				, #{row.title}
+				, #{row.agency}
+				, #{row.amount}
+				, #{row.opinionEnd}
+				, #{row.files}
+				, #{row.refPlan}
+			)
+		</foreach>
+		ON DUPLICATE KEY UPDATE
+			PLAN_UID        = IF(MATCH_TYPE = 'OFFICIAL', PLAN_UID, VALUES(PLAN_UID))
+			, MATCH_TYPE    = IF(MATCH_TYPE = 'OFFICIAL', MATCH_TYPE, VALUES(MATCH_TYPE))
+			, REGISTERED_AT = VALUES(REGISTERED_AT)
+			, FILE_COUNT    = VALUES(FILE_COUNT)
+			, TITLE         = VALUES(TITLE)
+			, AGENCY        = VALUES(AGENCY)
+			, AMOUNT        = VALUES(AMOUNT)
+			, OPINION_END   = VALUES(OPINION_END)
+			, FILES_JSON    = VALUES(FILES_JSON)
+	</insert>
+
+	<update id="checked">
+		UPDATE ORDER_PLAN
+		SET SPEC_CHECKED_AT = #{at}
+		WHERE PLAN_UID IN
+		<foreach collection="plans" item="plan" open="(" separator="," close=")">
+			#{plan.uid}
+		</foreach>
+	</update>
+
+</mapper>

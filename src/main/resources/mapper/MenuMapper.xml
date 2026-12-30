@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "mybatis-3-mapper.dtd">
+
+<mapper namespace="com.geekive.goviz.mapper.MenuMapper">
+
+	<select id="list" resultType="map">
+		SELECT
+			MENU_UID           AS id
+			, PARENT_MENU_UID  AS parent
+			, MENU_ID          AS code
+			, MENU_NAME        AS label
+			, ROUTE            AS route
+		FROM
+			MENU
+		WHERE
+			ENABLED = 1
+		ORDER BY
+			SORT_ORDER, MENU_ID
+	</select>
+
+</mapper>
