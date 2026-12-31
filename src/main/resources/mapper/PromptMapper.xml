@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.geekive.goviz.mapper.PromptMapper">
+	<sql id="current">
+		SELECT COALESCE(RECOMMENDATION_PROMPT, '') AS content,
+			COALESCE(RECOMMENDATION_OPTIONS, '{}') AS optionsJson
+		FROM SERVICE_SETTING WHERE SETTING_ID=1
+	</sql>
+	<select id="read" resultType="com.geekive.goviz.mapper.PromptMapper$Stored">
+		<include refid="current"/>
+	</select>
+	<select id="lock" resultType="com.geekive.goviz.mapper.PromptMapper$Stored">
+		<include refid="current"/> FOR UPDATE
+	</select>
+	<update id="save">
+		UPDATE SERVICE_SETTING SET RECOMMENDATION_PROMPT=#{content}, RECOMMENDATION_OPTIONS=#{optionsJson}
+		WHERE SETTING_ID=1
+	</update>
+</mapper>

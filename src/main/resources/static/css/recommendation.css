@@ -1,0 +1,62 @@
+#recommendationPage .rec-options { padding-bottom: 6px }
+#recTotal { color: var(--accent); font-weight: 650 }
+.rec-options fieldset { margin: 0; border: 0; min-width: 0; padding: 17px 0 }
+.rec-options fieldset + fieldset { border-top: 1px solid var(--line) }
+.rec-options legend { float: left; width: 155px; padding: 5px 12px 5px 0; font-size: 15px; font-weight: 670 }
+.rec-choices, .rec-item, .rec-item label, .rec-choices form { display: flex; align-items: center }
+.rec-choices { flex-wrap: wrap; gap: 9px 24px; margin-left: 155px }
+.rec-item { min-width: 0; max-width: 100%; gap: 4px }
+.rec-item label { min-width: 0; gap: 8px; min-height: 32px; color: #484956; font-size: 14px; font-weight: 500; cursor: pointer }
+.rec-item input[type=checkbox] { width: 16px; height: 16px; flex: none; margin: 0; cursor: pointer; accent-color: var(--accent) }
+.rec-item label:has(:checked) { color: #5333c5; font-weight: 630 }
+.rec-choices form { flex: 1 1 min(214px, 100%); min-width: 0; max-width: 294px; gap: 6px; height: 32px }
+#recGroups .rec-choices form button { flex: none; height: 30px; white-space: nowrap; padding: 0 9px }
+#recGroups .rec-choices input[type=text] { min-width: 0; flex: 1; width: 0; height: 30px; padding: 0 9px; font-size: 14px }
+#recGroups button { border-radius: 7px; font-size: 13px; padding: 5px 10px; height: auto }
+.rec-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 14px }
+#recommendationPage #recManage { font-size: 13px; padding: 7px 12px }
+#recommendationPage #recManage[aria-pressed=true] { color: var(--accent); background: var(--wash); border-color: #d7cffb }
+#recommendationPage #recHint { margin-bottom: 0; font-size: 13px }
+#recGroups .rec-add { display: inline-grid; place-items: center; width: 28px; height: 28px; margin-block: 2px; padding: 0; border: 1px solid #ded8fc; border-radius: 50%; color: var(--accent); background: #f7f5ff }
+#recGroups .rec-add svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round }
+#recGroups .rec-add:hover { background: var(--wash); border-color: var(--accent) }
+#recGroups .rec-confirm { background: var(--accent); border-color: var(--accent); color: white }
+#recGroups:not(.managing) :is(.rec-remove,.pending-delete),
+#recGroups.managing :is(.rec-item label,.rec-add) { display: none }
+#recGroups.managing .rec-choices { min-height: 32px }
+#recGroups.managing .rec-choices:not(:has(.rec-item))::before { content: "등록된 항목 없음"; color: var(--sub); font-size: 13px }
+#recGroups .rec-remove { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 0; color: #484956; border: none; font-size: 14px; font-weight: 500; text-align: left; overflow-wrap: anywhere }
+#recGroups .rec-remove::before { content: "−"; flex: none; display: grid; place-items: center; width: 16px; height: 16px; line-height: 1; font-weight: 700; border-radius: 50%; color: #b52e42; background: #ffe9ec }
+#recGroups .rec-remove:hover, #recGroups .pending-delete .rec-remove { color: #af2438 }
+#recGroups .pending-delete .rec-remove { text-decoration: line-through }
+#recGroups .pending-delete .rec-remove::before { content: "↶"; background: #b52e42; color: white; text-decoration: none }
+@media (pointer: coarse) {
+	#recGroups .rec-add { width: 34px; height: 34px; margin-block: 0 }
+	.rec-choices form { height: 34px }
+	#recGroups .rec-choices input[type=text] { font-size: 16px }
+	#recGroups .rec-remove { min-height: 38px }
+}
+@container (max-width: 820px) {
+	.rec-options legend { float: none; width: auto; padding: 14px 0 6px }
+	.rec-options fieldset { padding: 0 0 14px; border-bottom: 1px solid var(--line) }
+	.rec-options fieldset + fieldset { border-top: 0 }
+	.rec-options fieldset:last-child { border-bottom: 0 }
+	.rec-choices { margin-left: 0; gap: 5px 16px }
+	.rec-item label { min-height: 36px }
+}
+#recommendationPage p { color: var(--sub); margin: 18px 0 }
+#recommendationPage button { padding: 9px 15px; border: 1px solid var(--line); background: white; border-radius: 9px; font-weight: 590 }
+#recommendationPage button:enabled:hover { border-color: var(--accent); color: var(--accent) }
+#recommendationPage #recSave { padding-inline: 24px; background: var(--accent); color: white; border-color: var(--accent) }
+#recommendationPage #recSave:enabled:hover { background: #4f2ecd }
+#recommendationPage button:disabled { opacity: .48; cursor: default }
+#recText { width: 100%; display: block; resize: vertical; min-height: 170px; padding: 18px; background: #fbfbfd; font: inherit; font-size: 15px; line-height: 1.75; color: var(--ink); border-radius: 11px; border: 1px solid #dbdbe6 }
+#recText:focus { outline: 2px solid var(--accent); outline-offset: 1px; background: white }
+#recommendationPage .office-actions { border: none }
+#recStatus { color: var(--accent); margin-right: auto }
+#recStatus.error { color: #b02e42 }
+#recCount { color: var(--sub); font-size: 13px }
+@container (max-width: 670px) {
+	#recommendationPage button { font-size: 13px; padding: 9px 10px }
+	#recText { font-size: 16px; height: 42vh }
+}

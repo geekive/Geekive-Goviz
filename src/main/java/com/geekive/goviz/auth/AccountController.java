@@ -3,7 +3,9 @@ package com.geekive.goviz.auth;
 import java.security.Principal;
 import jakarta.mail.MessagingException;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.session.web.http.HttpSessionIdResolver;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -11,13 +13,18 @@ import org.springframework.web.bind.annotation.*;
 @Controller
 public class AccountController {
 	private final Verification verification;
+	private final HttpSessionIdResolver sessions;
 
-	public AccountController(Verification verification) {
+	public AccountController(Verification verification, HttpSessionIdResolver sessions) {
+		this.sessions = sessions;
 		this.verification = verification;
 	}
 
 	@GetMapping({"/login", "/signup", "/reset"})
-	String page(HttpServletRequest request, Principal principal, Model model) {
+	String page(HttpServletRequest request, HttpServletResponse response, Principal principal, Model model) {
+		// JSP forward가 응답을 먼저 닫을 수 있어 최초 세션 쿠키를 미리 기록한다.
+		var session = request.getSession();
+		if (session.isNew()) sessions.setSessionId(request, response, session.getId());
 		return view(model, request.getServletPath().substring(1), principal == null ? "" : principal.getName(), false, "");
 	}
 

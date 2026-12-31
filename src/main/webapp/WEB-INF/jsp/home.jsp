@@ -1,12 +1,21 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <!doctype html>
 <html lang="ko">
 	<head>
 		<title>goviz | 대시보드</title>
 		<%@ include file="common/head.jsp" %>
-		<script defer src="${pageContext.request.contextPath}/js/goviz.js?v=29"></script>
+		<script defer src="${pageContext.request.contextPath}/js/goviz.js?v=38"></script>
+		<script defer src="${pageContext.request.contextPath}/js/settings.js?v=3"></script>
+		<script defer src="${pageContext.request.contextPath}/js/profile.js?v=1"></script>
 		<meta name="csrf" content="${_csrf.token}">
-		<script defer src="${pageContext.request.contextPath}/js/discovery.js?v=22"></script>
+		<c:if test="${admin}"><script defer src="${pageContext.request.contextPath}/js/discovery.js?v=23"></script></c:if>
+		<c:if test="${manager}">
+			<link rel="stylesheet" href="${pageContext.request.contextPath}/css/office.css?v=1">
+			<script defer src="${pageContext.request.contextPath}/js/office.js?v=1"></script>
+			<link rel="stylesheet" href="${pageContext.request.contextPath}/css/recommendation.css?v=6">
+			<script defer src="${pageContext.request.contextPath}/js/recommendation.js?v=6"></script>
+		</c:if>
 	</head>
 
 	<body>
@@ -17,6 +26,7 @@
 				<h1></h1>
 				<div class="actions">
 					<time></time>
+					<a id="favoriteLink" hidden href="#favorites" aria-label="내 관심사업" title="내 관심사업">내 관심사업</a>
 					<button id="refresh" title="화면 새로고침" aria-label="화면 새로고침"><svg viewBox="0 0 24 24"><path d="M21 4v6h-6M3 20v-6h6M4 9a8.5 8.5 0 0 1 15-3l2 4M3 14l2 4a8.5 8.5 0 0 0 15-3"/></svg></button>
 				</div>
 			</div>
@@ -94,12 +104,16 @@
 								<a href="#bids/web" id="webLink">웹 공고</a>
 								<a href="#bids/fit">전체 보기 →</a></span>
 						</div>
-						<select id="sort" aria-label="정렬">
-							<option value="due">진행 · 마감일순</option>
-							<option value="new">최신순</option>
-							<option value="price">예산 높은순</option>
-						</select>
+						<div id="listTools" hidden>
+							<select id="sort" aria-label="정렬">
+								<option value="due">진행 · 마감일순</option>
+								<option value="new">최신순</option>
+								<option value="price">예산 높은순</option>
+							</select>
+						</div>
 					</div>
+					<div id="favoriteGrid" hidden></div>
+					<button id="favoriteMore" type="button" hidden>더 보기</button>
 					<div class="table-responsive">
 						<table id="resultTable">
 							<thead>
@@ -118,9 +132,24 @@
 					<div id="pages" role="group" aria-label="사업 목록 페이지"></div>
 				</section>
 			</div>
-			<%@ include file="filters.jsp" %>
+			<c:if test="${admin}"><%@ include file="filters.jsp" %></c:if>
+			<c:if test="${manager}">
+				<%@ include file="office.jsp" %>
+				<%@ include file="recommendation.jsp" %>
+			</c:if>
+			<%@ include file="mypage.jsp" %>
+			<%@ include file="settings.jsp" %>
 		</main>
 		</div>
+		<div id="favoriteToast" role="status" hidden></div>
+		<dialog id="loginHistory" aria-labelledby="historyTitle">
+			<div class="head">
+				<h2 id="historyTitle">로그인 이력</h2>
+				<form method="dialog"><button aria-label="닫기"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></form>
+			</div>
+			<div class="history-summary">최근 30건 · 한국 시간 · 90일 보관</div>
+			<ul id="historyRows" aria-live="polite"></ul>
+		</dialog>
 		<dialog id="noticeModal" aria-labelledby="detailHeading">
 			<div class="head">
 				<h2 id="detailHeading">입찰공고 상세</h2>

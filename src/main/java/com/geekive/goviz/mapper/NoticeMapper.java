@@ -11,6 +11,10 @@ public interface NoticeMapper {
 
 	List<Map<String, Object>> discover(Map<String, Object> params);
 
+	List<Map<String, Object>> favoriteStages(Map<String, Object> params);
+
+	String favoriteTarget(Map<String, Object> params);
+
 	int count(Map<String, Object> params);
 
 	List<Map<String, Object>> list(Map<String, Object> params);

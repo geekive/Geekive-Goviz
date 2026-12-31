@@ -32,6 +32,9 @@ public class NoticeController {
 
 	@GetMapping
 	public Map<String, Object> list(
+			java.security.Principal principal,
+			@RequestParam(name = "favorite", defaultValue = "false") boolean favorite,
+			@RequestParam(name = "savedOffset", defaultValue = "-1") int savedOffset,
 			@RequestParam(name = "q", defaultValue = "") String q,
 			@RequestParam(name = "category", defaultValue = "") String category,
 			@RequestParam(name = "work", defaultValue = "") String work,
@@ -53,6 +56,10 @@ public class NoticeController {
 				"offset"    , (Math.clamp(page, 1, 1000000) - 1) * 10));
 
 		if (!stage.isBlank()) {
+			args.put("email", principal.getName());
+			args.put("favorite", favorite);
+			// 관심사업은 해제 후 남은 카드 수부터 이어서 읽는다.
+			if (favorite && savedOffset >= 0) args.put("offset", savedOffset);
 			args.put("stage", stage);
 			args.put("month", month);
 

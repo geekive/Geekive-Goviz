@@ -13,8 +13,8 @@ const discoveryPage = (() => {
 					headers: { 'X-CSRF-TOKEN': $('meta[name=csrf]').content }
 				}
 			: { cache: 'no-store' };
-		const response = await fetch(url, options);
-		if (!response.ok || response.redirected) {
+		const response = await govizFetch(url, options);
+		if (!response.ok) {
 			const reasons = {
 				409: '같은 구분에 이미 등록한 단어입니다.',
 				403: '로컬 접속과 세션을 확인하고 새로고침하세요.',
@@ -22,7 +22,7 @@ const discoveryPage = (() => {
 			};
 			throw Error(reasons[response.status] || '요청을 처리하지 못했습니다. 새로고침 후 다시 시도하세요.');
 		}
-		if (!data || url.endsWith('/preview')) return response.json();
+		if (!data || url.endsWith('/preview')) return response.data;
 	}
 
 	function feedback(message, error = false) {

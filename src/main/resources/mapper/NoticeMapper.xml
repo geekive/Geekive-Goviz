@@ -11,7 +11,7 @@
 				, CASE
 					WHEN KIND LIKE '%취소%' THEN '취소'
 					WHEN CLOSE_AT IS NULL THEN '마감일 미정'
-					WHEN CLOSE_AT &lt;= NOW() THEN '마감'
+					WHEN CLOSE_AT &lt;= (UTC_TIMESTAMP() + INTERVAL 9 HOUR) THEN '마감'
 					ELSE '진행'
 				END AS state
 				, CASE
@@ -19,7 +19,7 @@
 					WHEN INFO_YN = 'Y' THEN '정보화'
 					ELSE '기타 IT'
 				END AS category
-				, DATEDIFF(CLOSE_AT, CURDATE()) AS remaining
+				, DATEDIFF(CLOSE_AT, DATE(UTC_TIMESTAMP() + INTERVAL 9 HOUR)) AS remaining
 			FROM
 				BID_NOTICE n
 			WHERE
@@ -113,6 +113,8 @@
 		, discovered AS (
 			SELECT
 				COALESCE(N.NOTICE_UID, S.SPEC_UID, P.PLAN_UID) AS ROW_UID
+				, P.BUSINESS_UID AS PLAN_BIZ
+				, S.BUSINESS_UID AS SPEC_BIZ
 				, N.NOTICE_UID
 				, COALESCE(N.BUSINESS_UID, S.BUSINESS_UID, P.BUSINESS_UID) AS BUSINESS_UID
 				, N.NOTICE_NO
@@ -159,8 +161,45 @@
 		)
 	</sql>
 
+	<!-- 대표 사업이 바뀌어도 원천 사업에 저장한 별을 유지한다. -->
+	<sql id="favoriteJoin">
+		JOIN BUSINESS B ON COALESCE(B.MASTER_UID, B.BUSINESS_UID)
+			IN (D.BUSINESS_UID, D.PLAN_BIZ, D.SPEC_BIZ)
+		JOIN FAVORITE F ON F.BUSINESS_UID = B.BUSINESS_UID
+		JOIN `USER` U ON U.ACCOUNT_UID = F.ACCOUNT_UID
+	</sql>
+
+	<select id="favoriteStages" resultType="map" flushCache="true" useCache="false">
+		<include refid="discovery"/>
+		SELECT U.EMAIL AS email, U.ACCOUNT_UID AS accountUid, F.BUSINESS_UID AS sourceUid,
+			D.ROW_UID AS rowUid, D.SPEC_REF AS specNo, D.SPEC_TITLE AS specTitle,
+			D.NOTICE_NO AS noticeNo, D.TITLE AS title, D.MATCH_TYPE AS matchType,
+			D.LINK_STATUS AS linkStatus, D.KIND AS kind,
+			DATE_FORMAT(D.CLOSE_AT, '%Y-%m-%d %H:%i:%s') AS closes,
+			DATE_FORMAT(D.OPINION_END, '%Y-%m-%d %H:%i') AS opinionEnd
+		FROM discovered D
+		<include refid="favoriteJoin"/>
+		<where>
+			<if test="email != null">U.EMAIL = #{email}</if>
+			<if test="email == null">AND U.FAVORITE_MAIL_ENABLED = 1</if>
+			<if test="source != null">AND F.BUSINESS_UID = #{source}</if>
+			<if test="row != null">AND D.ROW_UID = #{row}</if>
+		</where>
+	</select>
+
+	<select id="favoriteTarget" resultType="string">
+		<include refid="discovery"/>
+		SELECT BUSINESS_UID FROM discovered WHERE ROW_UID = #{row}
+	</select>
+
 	<select id="discover" resultType="map">
 		<include refid="discovery"/>
+		, saved AS (
+			SELECT DISTINCT D.ROW_UID AS SAVED_UID
+			FROM discovered D
+			<include refid="favoriteJoin"/>
+			WHERE U.EMAIL = #{email}
+		)
 		SELECT
 			<include refid="fields"/>
 			, PLAN_REF        AS planNo
@@ -183,8 +222,12 @@
 			, DATE_FORMAT(OPINION_END, '%Y-%m-%d %H:%i') AS opinionEnd
 			, DATE_FORMAT(POSTED_AT, '%Y-%m-%d') AS posted
 			, COUNT(*) OVER() AS totalRows
+			, ROW_UID AS rowUid
+			, IF(SAVED_UID IS NULL, 0, 1) AS favorite
 		FROM discovered
+		LEFT JOIN saved ON SAVED_UID = ROW_UID
 		<where>
+			<if test="favorite">AND SAVED_UID IS NOT NULL</if>
 			<choose>
 				<when test="stage == 'plan'">AND PLAN_TITLE IS NOT NULL</when>
 				<when test="stage == 'spec'">AND REGISTERED_AT IS NOT NULL</when>
@@ -253,13 +296,13 @@
 	<select id="days" resultType="map">
 		<include refid="latest"/>
 		SELECT
-			DATEDIFF(CURDATE(), POSTED_AT)  AS age
+			DATEDIFF(DATE(UTC_TIMESTAMP() + INTERVAL 9 HOUR), POSTED_AT)  AS age
 			, COUNT(*)                      AS total
 			, SUM(category = '웹')           AS web
 		FROM
 			latest
 		WHERE
-			POSTED_AT >= CURDATE() - INTERVAL 6 DAY
+			POSTED_AT >= DATE(UTC_TIMESTAMP() + INTERVAL 9 HOUR) - INTERVAL 6 DAY
 		GROUP BY
 			age
 	</select>

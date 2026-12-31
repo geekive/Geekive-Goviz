@@ -1,0 +1,38 @@
+#officePage { padding-bottom: 20px }
+.office-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 0 clamp(18px, 2.5cqw, 36px); margin-bottom: 20px }
+.office-heading, .office-actions, .office-row { display: flex; align-items: center; flex-wrap: wrap; gap: 12px }
+.office-heading { min-height: 72px; padding-block: 14px; border-bottom: 1px solid var(--line); justify-content: space-between }
+.office-heading small, .office-row small { color: var(--sub); font-size: 13px }
+.office-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 21px 32px; padding: 24px 0 30px }
+.office-fields label { min-width: 0; font-weight: 600; color: #393951 }
+.office-fields label :is(input,select) { min-width: 0; height: 43px; font-weight: 450; color: var(--ink); margin-top: 8px }
+.office-wide { grid-column: 1/-1 }
+.office-actions { border-top: 1px solid var(--line); padding-block: 18px; justify-content: flex-end }
+#officeAdd, #officeRetry, .office-row button { padding: 8px 14px; border: 1px solid var(--line); border-radius: 9px; font-weight: 600; background: white }
+#officeAdd, .office-row .approve { background: var(--accent); border-color: var(--accent); color: white }
+#officeAdd:hover, .office-row .approve:hover { background: #4f2ecd }
+#officeRetry { margin-bottom: 16px }
+.office-row { padding: 22px 0; gap: 20px }
+.office-row + .office-row { border-top: 1px solid var(--line) }
+.office-row div { flex: 1; min-width: 0; display: grid; gap: 4px }
+.office-row div:first-child { flex: 1.5 }
+.office-row strong { font-size: 16px }
+.office-row .office-tools { flex: 0 0 auto; display: flex; gap: 6px; flex-wrap: wrap }
+.office-row .danger, .office-message.error, .office-row .expired { color: #b02e42 }
+.office-row .pending { color: var(--accent); font-weight: 650 }
+.office-row button:hover { border-color: var(--accent) }
+.office-empty { padding: 56px 0; text-align: center; color: var(--sub) }
+.office-message:not(:empty) { margin-bottom: 14px; font-weight: 550 }
+.office-message:not(.error) { color: var(--accent) }
+#officePage button:disabled { opacity: .55; cursor: wait }
+@container (max-width: 860px) {
+	.office-row { gap: 12px }
+	.office-row div:first-child { flex-basis: 100% }
+	.office-row .office-tools { flex-basis: 100%; justify-content: flex-end }
+}
+@container (max-width: 640px) {
+	.office-fields { grid-template-columns: minmax(0,1fr); gap: 16px }
+	.office-row div { flex-basis: 100% }
+	.office-heading { min-height: 64px }
+	.office-row button { font-size: 13px }
+}

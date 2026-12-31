@@ -1,5 +1,8 @@
 package com.geekive.goviz.controller;
 
+import com.geekive.goviz.mapper.SettingsMapper;
+import com.geekive.goviz.mapper.OfficeMapper;
+
 import com.geekive.goviz.auth.AccountStore;
 import com.geekive.goviz.mapper.MenuMapper;
 
@@ -11,9 +14,13 @@ import org.springframework.web.bind.annotation.GetMapping;
 public class HomeController {
 
 	private final AccountStore accounts;
+	private final SettingsMapper settings;
+	private final OfficeMapper office;
 	private final MenuMapper mapper;
 
-	public HomeController(MenuMapper mapper, AccountStore accounts) {
+	public HomeController(MenuMapper mapper, AccountStore accounts, SettingsMapper settings, OfficeMapper office) {
+		this.office = office;
+		this.settings = settings;
 		this.accounts = accounts;
 		this.mapper = mapper;
 	}
@@ -22,8 +29,17 @@ public class HomeController {
 	public String home(Model model, java.security.Principal principal) {
 		String name = accounts.displayName(principal.getName());
 		model.addAttribute("displayName", name);
-		model.addAttribute("initial", name.substring(0, name.offsetByCodePoints(0, 1)));
-		model.addAttribute("menus", mapper.list());
+		boolean admin = settings.isAdmin(principal.getName());
+		model.addAttribute("email", principal.getName());
+		boolean manager = admin || office.manager(principal.getName());
+		model.addAttribute("admin", admin);
+		model.addAttribute("manager", manager);
+		model.addAttribute("menus", mapper.list().stream()
+				.filter(menu -> switch (String.valueOf(menu.get("code"))) {
+					case "system", "members", "filters", "settings" -> admin;
+					case "office", "company", "credentials", "performance", "recommendation" -> manager;
+					default -> true;
+				}).toList());
 
 		return "home";
 	}

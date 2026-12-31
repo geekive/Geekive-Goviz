@@ -62,7 +62,7 @@ class VerificationTest {
 
 	@Test
 	void onlyVerifiedSessionCanFinish() {
-		var controller = new AccountController(verification);
+		var controller = new AccountController(verification, new org.springframework.session.web.http.CookieHttpSessionIdResolver());
 		for (String path : new String[]{"/signup", "/reset"}) {
 			var request = new org.springframework.mock.web.MockHttpServletRequest();
 			request.setServletPath(path);

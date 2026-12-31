@@ -15,10 +15,15 @@ import org.springframework.security.crypto.password.Pbkdf2PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.session.web.http.CookieHttpSessionIdResolver;
+import org.springframework.session.web.http.DefaultCookieSerializer;
 import org.springframework.web.filter.OncePerRequestFilter;
 
+import com.geekive.goviz.mapper.SettingsMapper;
 import com.geekive.goviz.auth.AccountStore;
 import com.geekive.goviz.auth.AttemptLimits;
+import com.geekive.goviz.auth.LoginHistory;
+import com.geekive.goviz.auth.LoginHistory.Event;
 
 @Configuration
 public class SecurityConfig {
@@ -29,7 +34,24 @@ public class SecurityConfig {
 	}
 
 	@Bean
-	SecurityFilterChain securityFilterChain(HttpSecurity http, AccountStore accounts, AttemptLimits limits) throws Exception {
+	DefaultCookieSerializer sessionCookie() {
+		var cookie = new DefaultCookieSerializer();
+		cookie.setCookieName("GOVIZ_SESSION");
+		cookie.setUseHttpOnlyCookie(true);
+		cookie.setSameSite("Lax");
+		return cookie;
+	}
+
+	@Bean
+	CookieHttpSessionIdResolver sessionIdResolver(DefaultCookieSerializer cookie) {
+		var resolver = new CookieHttpSessionIdResolver();
+		resolver.setCookieSerializer(cookie);
+		return resolver;
+	}
+
+	@Bean
+	SecurityFilterChain securityFilterChain(HttpSecurity http, AccountStore accounts,
+			AttemptLimits limits, LoginHistory history, SettingsMapper settings) throws Exception {
 		http.addFilterBefore(new OncePerRequestFilter() {
 			@Override
 			protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain)
@@ -52,7 +74,7 @@ public class SecurityConfig {
 					throws IOException, ServletException {
 				var auth = SecurityContextHolder.getContext().getAuthentication();
 				if (auth != null && auth.getPrincipal() instanceof org.springframework.security.core.userdetails.UserDetails) {
-					String expected = "VERSION_" + accounts.version(auth.getName());
+					String expected = "VERSION_" + accounts.activeVersion(auth.getName());
 					if (auth.getAuthorities().stream().noneMatch(a -> expected.equals(a.getAuthority()))) {
 						SecurityContextHolder.clearContext();
 						if (req.getSession(false) != null) req.getSession(false).invalidate();
@@ -66,7 +88,7 @@ public class SecurityConfig {
 
 		return http.authorizeHttpRequests(auth -> auth
 				.requestMatchers(HttpMethod.GET, "/login", "/signup", "/reset", "/css/goviz.css",
-						"/images/favicon.svg", "/fonts/PretendardVariable.woff2").permitAll()
+						"/js/loading.js", "/images/favicon.svg", "/fonts/PretendardVariable.woff2").permitAll()
 				.requestMatchers(HttpMethod.POST, "/login", "/signup", "/reset").permitAll()
 				.requestMatchers(request -> request.getDispatcherType() == DispatcherType.FORWARD
 						&& "/WEB-INF/jsp/account.jsp".equals(request.getServletPath())).permitAll()
@@ -74,12 +96,24 @@ public class SecurityConfig {
 					String ip = context.getRequest().getRemoteAddr();
 					boolean local = "127.0.0.1".equals(ip) || "::1".equals(ip) || "0:0:0:0:0:0:0:1".equals(ip);
 					return new AuthorizationDecision(local && authentication.get().getAuthorities().stream()
-							.anyMatch(a -> "USER".equals(a.getAuthority())));
+							.anyMatch(a -> "USER".equals(a.getAuthority())) && settings.isAdmin(authentication.get().getName()));
 				})
 				.anyRequest().authenticated())
 				.requestCache(cache -> cache.disable())
-				.formLogin(login -> login.loginPage("/login").defaultSuccessUrl("/", true).failureUrl("/login?error"))
-				.logout(logout -> logout.logoutUrl("/logout").logoutSuccessUrl("/login?logout"))
+				.formLogin(login -> login.loginPage("/login")
+						.successHandler((req, res, auth) -> {
+							history.record(auth.getName(), Event.SUCCESS, req);
+							res.sendRedirect(req.getContextPath() + "/");
+						})
+						.failureHandler((req, res, error) -> {
+							history.record(req.getParameter("username"), Event.FAILURE, req);
+							res.sendRedirect(req.getContextPath() + "/login?error");
+						}))
+				.logout(logout -> logout.logoutUrl("/logout")
+						.logoutSuccessHandler((req, res, auth) -> {
+							if (auth != null) history.record(auth.getName(), Event.LOGOUT, req);
+							res.sendRedirect(req.getContextPath() + "/login?logout");
+						}))
 				.httpBasic(basic -> basic.disable())
 				.build();
 	}

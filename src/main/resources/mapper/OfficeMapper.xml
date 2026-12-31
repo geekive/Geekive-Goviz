@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.geekive.goviz.mapper.OfficeMapper">
+	<select id="manager" resultType="boolean">
+		SELECT EXISTS(SELECT 1 FROM `USER` WHERE EMAIL=#{email} AND MEMBER_STATUS='ACTIVE' AND MEMBER_ROLE='ADMIN')
+	</select>
+	<select id="members" resultType="map">
+		SELECT U.ACCOUNT_UID AS id, U.DISPLAY_NAME AS name, U.EMAIL AS email,
+			IF(S.ADMIN_UID=U.ACCOUNT_UID,'SUPER_ADMIN',U.MEMBER_ROLE) AS memberRole,
+			U.MEMBER_STATUS AS memberStatus, U.AUTH_VERSION AS revision,
+			DATE_FORMAT(U.VERIFIED_AT,'%Y-%m-%d') AS joined
+		FROM `USER` U JOIN SERVICE_SETTING S ON S.SETTING_ID=1
+		ORDER BY U.MEMBER_STATUS='PENDING' DESC, U.VERIFIED_AT DESC, U.ACCOUNT_UID
+	</select>
+	<update id="changeMember">
+		UPDATE `USER` U JOIN SERVICE_SETTING S ON S.SETTING_ID=1
+		SET U.MEMBER_STATUS=#{status}, U.MEMBER_ROLE=#{role}, U.AUTH_VERSION=U.AUTH_VERSION+1
+		WHERE U.ACCOUNT_UID=#{id} AND U.ACCOUNT_UID != S.ADMIN_UID
+			AND U.AUTH_VERSION=#{version} AND U.MEMBER_STATUS=#{from}
+	</update>
+	<select id="company" resultType="map">
+		SELECT COMPANY_NAME AS name, BUSINESS_NO AS businessNo, CEO_NAME AS ceo, ADDRESS AS address,
+			DATE_FORMAT(FOUNDED_ON,'%Y-%m-%d') AS founded, SIZE_TYPE AS size, SALES AS sales,
+			HEADCOUNT AS headcount, CREDIT_GRADE AS grade, REVISION AS revision
+		FROM COMPANY WHERE COMPANY_ID=1
+	</select>
+	<sql id="basic">
+		COMPANY_NAME=#{name}, BUSINESS_NO=#{businessNo}, CEO_NAME=#{ceo}, ADDRESS=#{address},
+		FOUNDED_ON=#{founded}, SIZE_TYPE=#{size}, SALES=#{sales}, HEADCOUNT=#{headcount}, CREDIT_GRADE=#{grade}
+	</sql>
+	<insert id="createCompany">INSERT INTO COMPANY SET COMPANY_ID=1, <include refid="basic"/></insert>
+	<update id="updateCompany">
+		UPDATE COMPANY SET <include refid="basic"/>, REVISION=REVISION+1 WHERE COMPANY_ID=1 AND REVISION=#{revision}
+	</update>
+	<select id="credentials" resultType="map">
+		SELECT CREDENTIAL_UID AS id, KIND AS kind, TITLE AS title, CODE AS code, ISSUER AS issuer,
+			CERT_NO AS certNo, DATE_FORMAT(ISSUED_ON,'%Y-%m-%d') AS issued,
+			DATE_FORMAT(EXPIRES_ON,'%Y-%m-%d') AS expires, REVISION AS revision,
+			CASE WHEN EXPIRES_ON IS NULL THEN '' WHEN EXPIRES_ON &lt; CURDATE() THEN '만료'
+				WHEN EXPIRES_ON &lt;= DATE_ADD(CURDATE(),INTERVAL 30 DAY) THEN '만료 임박' ELSE '유효' END AS validity
+		FROM COMPANY_CREDENTIAL ORDER BY EXPIRES_ON IS NULL, EXPIRES_ON, TITLE
+	</select>
+	<sql id="certificate">
+		KIND=#{kind}, TITLE=#{title}, CODE=#{code}, ISSUER=#{issuer}, CERT_NO=#{certNo},
+		ISSUED_ON=#{issued}, EXPIRES_ON=#{expires}
+	</sql>
+	<insert id="addCredential">INSERT INTO COMPANY_CREDENTIAL SET CREDENTIAL_UID=#{id}, <include refid="certificate"/></insert>
+	<update id="updateCredential">
+		UPDATE COMPANY_CREDENTIAL SET <include refid="certificate"/>, REVISION=REVISION+1
+		WHERE CREDENTIAL_UID=#{id} AND REVISION=#{revision}
+	</update>
+	<delete id="removeCredential">
+		DELETE FROM COMPANY_CREDENTIAL WHERE CREDENTIAL_UID=#{id} AND REVISION=#{revision}
+	</delete>
+	<select id="performances" resultType="map">
+		SELECT PERFORMANCE_UID AS id, TITLE AS title, CLIENT AS client, WORK_TYPE AS workType,
+			AMOUNT AS amount, DATE_FORMAT(STARTED_ON,'%Y-%m-%d') AS started,
+			DATE_FORMAT(COMPLETED_ON,'%Y-%m-%d') AS completed, REVISION AS revision
+		FROM COMPANY_PERFORMANCE ORDER BY COMPLETED_ON DESC, TITLE
+	</select>
+	<sql id="project">
+		TITLE=#{title}, CLIENT=#{client}, WORK_TYPE=#{workType}, AMOUNT=#{amount},
+		STARTED_ON=#{started}, COMPLETED_ON=#{completed}
+	</sql>
+	<insert id="addPerformance">INSERT INTO COMPANY_PERFORMANCE SET PERFORMANCE_UID=#{id}, <include refid="project"/></insert>
+	<update id="updatePerformance">
+		UPDATE COMPANY_PERFORMANCE SET <include refid="project"/>, REVISION=REVISION+1
+		WHERE PERFORMANCE_UID=#{id} AND REVISION=#{revision}
+	</update>
+	<delete id="removePerformance">
+		DELETE FROM COMPANY_PERFORMANCE WHERE PERFORMANCE_UID=#{id} AND REVISION=#{revision}
+	</delete>
+</mapper>

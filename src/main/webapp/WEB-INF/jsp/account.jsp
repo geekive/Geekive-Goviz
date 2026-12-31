@@ -11,7 +11,8 @@
 	<meta name="viewport" content="width=device-width,initial-scale=1">
 	<title>${heading} · Goviz</title>
 	<link rel="icon" href="${base}/images/favicon.svg?v=3">
-	<link rel="stylesheet" href="${base}/css/goviz.css?v=28">
+	<link rel="stylesheet" href="${base}/css/goviz.css?v=37">
+	<script defer src="${base}/js/loading.js?v=1"></script>
 </head>
 <body class="auth">
 	<main>
@@ -43,11 +44,12 @@
 		</section>
 		<section class="auth-panel">
 			<h1 style="margin-bottom:24px">${heading}</h1>
+			<c:if test="${signup}"><p role="status">사내 구성원 전용입니다. 이메일 인증과 가입 신청 후 최고관리자의 승인이 필요합니다.</p></c:if>
 			<c:choose>
 				<c:when test="${not empty message}"><p role="alert"><c:out value="${message}"/></p></c:when>
-				<c:when test="${login and param.error ne null}"><p role="alert">이메일 또는 비밀번호를 확인해 주세요.</p></c:when>
+				<c:when test="${login and param.error ne null}"><p role="alert">이메일과 비밀번호를 확인해 주세요. 승인된 계정만 로그인할 수 있습니다.</p></c:when>
 				<c:when test="${login and param.limited ne null}"><p role="alert">시도가 많습니다. 5분 후 다시 시도해 주세요.</p></c:when>
-				<c:when test="${login and param.joined ne null}"><p role="status">가입이 완료되었습니다. 로그인해 주세요.</p></c:when>
+				<c:when test="${login and param.joined ne null}"><p role="status">가입을 신청했습니다. 최고관리자가 승인한 후 로그인할 수 있습니다.</p></c:when>
 				<c:when test="${login and param.changed ne null}"><p role="status">새 비밀번호로 다시 로그인해 주세요.</p></c:when>
 			</c:choose>
 			<form method="post" action="${base}/${mode}">
@@ -78,7 +80,7 @@
 						<label>비밀번호 확인<input type="password" name="confirm" autocomplete="new-password" required maxlength="128" placeholder="비밀번호 다시 입력"></label>
 					</c:if>
 				</c:if>
-				<button class="primary" name="action" value="${verified ? 'finish' : (sent ? 'verify' : 'send')}">${login ? '로그인' : (verified ? (signup ? '가입 완료' : '비밀번호 변경') : (sent ? '인증번호 확인' : '인증번호 받기'))}</button>
+				<button class="primary" name="action" value="${verified ? 'finish' : (sent ? 'verify' : 'send')}">${login ? '로그인' : (verified ? (signup ? '가입 신청' : '비밀번호 변경') : (sent ? '인증번호 확인' : '인증번호 받기'))}</button>
 			</form>
 			<c:if test="${sent and not verified}">
 				<form id="resendForm" method="post" action="${base}/${mode}">

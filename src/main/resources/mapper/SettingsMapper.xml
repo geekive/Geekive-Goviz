@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "mybatis-3-mapper.dtd">
+<mapper namespace="com.geekive.goviz.mapper.SettingsMapper">
+	<select id="mailPreferences" resultType="com.geekive.goviz.mapper.SettingsMapper$MailPreferences">
+		SELECT SPEC_MAIL_ENABLED AS spec, BID_MAIL_ENABLED AS bid, DUE_MAIL_ENABLED AS due
+		FROM `USER` WHERE EMAIL = #{email}
+	</select>
+	<update id="setMail">
+		UPDATE `USER`
+		<set>
+			<if test="topic.name() == 'ALL' or topic.name() == 'SPEC'">SPEC_MAIL_ENABLED = #{enabled},</if>
+			<if test="topic.name() == 'ALL' or topic.name() == 'BID'">BID_MAIL_ENABLED = #{enabled},</if>
+			<if test="topic.name() == 'ALL' or topic.name() == 'DUE'">DUE_MAIL_ENABLED = #{enabled},</if>
+			FAVORITE_MAIL_ENABLED = (#{enabled}
+				<if test="topic.name() == 'SPEC'">OR BID_MAIL_ENABLED OR DUE_MAIL_ENABLED</if>
+				<if test="topic.name() == 'BID'">OR SPEC_MAIL_ENABLED OR DUE_MAIL_ENABLED</if>
+				<if test="topic.name() == 'DUE'">OR SPEC_MAIL_ENABLED OR BID_MAIL_ENABLED</if>)
+		</set>
+		WHERE EMAIL = #{email}
+	</update>
+	<select id="canNotify" resultType="boolean" useCache="false">
+		SELECT EXISTS (
+			SELECT 1 FROM FAVORITE F JOIN `USER` U ON U.ACCOUNT_UID = F.ACCOUNT_UID
+			WHERE F.ACCOUNT_UID = #{account} AND F.BUSINESS_UID = #{business}
+				AND U.MEMBER_STATUS='ACTIVE' AND U.FAVORITE_MAIL_ENABLED = 1
+				<choose>
+					<when test="topic.name() == 'SPEC'">AND U.SPEC_MAIL_ENABLED = 1</when>
+					<when test="topic.name() == 'BID'">AND U.BID_MAIL_ENABLED = 1</when>
+					<when test="topic.name() == 'DUE'">AND U.DUE_MAIL_ENABLED = 1</when>
+					<otherwise>AND 1 = 0</otherwise>
+				</choose>
+		)
+	</select>
+	<sql id="admin">
+		ADMIN_UID = (SELECT ACCOUNT_UID FROM `USER` WHERE EMAIL = #{email})
+	</sql>
+	<select id="isAdmin" resultType="boolean">
+		SELECT EXISTS (SELECT 1 FROM SERVICE_SETTING WHERE SETTING_ID = 1 AND <include refid="admin"/>)
+	</select>
+	<select id="collectionEnabled" resultType="boolean">
+		SELECT COLLECTION_ENABLED FROM SERVICE_SETTING WHERE SETTING_ID = 1
+	</select>
+	<update id="setCollection">
+		UPDATE SERVICE_SETTING SET COLLECTION_ENABLED = #{enabled}
+		WHERE SETTING_ID = 1 AND <include refid="admin"/>
+	</update>
+	<!-- 같은 예약 시각에는 여러 서버 중 하나만 수집을 시작한다. -->
+	<update id="claimCollection">
+		UPDATE SERVICE_SETTING SET LAST_SLOT = #{slot}
+		WHERE SETTING_ID = 1 AND COLLECTION_ENABLED = 1 AND LAST_SLOT &lt; #{slot}
+	</update>
+</mapper>

@@ -1,6 +1,9 @@
-# Copy to goviz.properties_local or goviz.properties_operation.
-# Fill in all six values, then copy the selected file to goviz.properties.
+# Copy to goviz.properties_operation and fill in all six values.
+# Copy the completed file to goviz.properties for runtime.
 # Never enter credentials in this tracked template.
+
+# External storage (absolute path on this host)
+goviz.upload.root=${user.home}/goviz/upload
 
 # MariaDB (example URL: jdbc:mariadb://localhost:3306/goviz)
 spring.datasource.url=
@@ -14,5 +17,4 @@ goviz.service-key=
 goviz.mail.username=
 goviz.mail.password=
 
-# Uncomment for production
-# logging.level.com.geekive.goviz=INFO
+logging.level.com.geekive.goviz=INFO

@@ -39,7 +39,7 @@ public record GovizMail(String title, String highlight, String caption, String n
 					<h1 style="margin:0 0 20px;font-size:23px;line-height:1.4;letter-spacing:-0.8px;word-break:keep-all">%s</h1>
 					<table role="presentation" width="100%%" cellspacing="0" cellpadding="0" border="0" bgcolor="#f3f0ff" style="border-radius:15px">
 					<tr><td align="center" style="padding:24px 8px">
-						<div style="font:bold 32px/1.3 Arial,sans-serif;letter-spacing:4px;color:#5d36d7;overflow-wrap:anywhere">%s</div>
+						<div style="font:bold %s;color:#5d36d7;overflow-wrap:anywhere">%s</div>
 						<div style="margin-top:9px;font-size:13px;line-height:1.6;color:#6348ac">%s</div>
 					</td></tr></table>
 				</td></tr>
@@ -47,7 +47,9 @@ public record GovizMail(String title, String highlight, String caption, String n
 				</table>
 				</td></tr></table>
 				</body></html>
-				""".formatted(escape(caption), logo, escape(title), escape(highlight), escape(caption), escape(notice));
+				""".formatted(escape(caption), logo, escape(title),
+						highlight.matches("[0-9]{8}") ? "32px/1.3 Arial,sans-serif;letter-spacing:4px"
+								: "20px/1.55 Pretendard,Arial,sans-serif;letter-spacing:-0.5px", escape(highlight), escape(caption), escape(notice));
 	}
 
 	public void applyTo(MimeMessage message) throws MessagingException {

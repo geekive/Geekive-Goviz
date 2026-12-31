@@ -57,9 +57,48 @@
 	open.onclick = () => { display(true); toggle.focus(); };
 	toggle.onclick = () => mobile.matches ? dismiss() : setCompact(!compact);
 	shade.onclick = dismiss;
-	sidebar.addEventListener('click', e => { if (e.target.closest('a')) dismiss(); });
+	sidebar.addEventListener('click', e => { if (e.target.closest('a')) { sidebar.querySelector('.account').open = false; dismiss(); } });
 	document.addEventListener('keydown', e => { if (e.key === 'Escape') dismiss(); });
 	window.addEventListener('hashchange', dismiss);
+	const history = document.getElementById('loginHistory');
+	const rows = document.getElementById('historyRows');
+	let historyRequest;
+
+	const historyTrigger = document.getElementById('profileHistory');
+	historyTrigger.onclick = async () => {
+		const controller = new AbortController();
+		historyRequest = controller;
+		rows.textContent = '불러오는 중…';
+		history.showModal();
+		try {
+			const response = await govizFetch('account/logins', { cache: 'no-store', signal: controller.signal });
+			if (!response.ok) throw Error();
+			const items = response.data;
+			if (controller.signal.aborted) return;
+			const labels = { SUCCESS: '로그인', FAILURE: '로그인 실패', LOGOUT: '로그아웃' };
+			rows.replaceChildren();
+			for (const item of items) {
+				const li = document.createElement('li');
+				li.innerHTML = '<b></b><div><strong></strong><small></small></div><time></time>';
+				li.dataset.event = item.event;
+				li.querySelector('b').textContent = labels[item.event];
+				li.querySelector('strong').textContent = item.client;
+				li.querySelector('small').textContent = item.ip;
+				li.querySelector('time').textContent = item.time;
+				rows.append(li);
+			}
+			if (!items.length) rows.textContent = '아직 로그인 이력이 없습니다.';
+		} catch {
+			if (!controller.signal.aborted) rows.textContent = '로그인 이력을 불러오지 못했습니다.';
+		}
+	};
+	history.onclose = () => {
+		historyRequest?.abort();
+		rows.replaceChildren();
+		historyTrigger.focus();
+	};
+	history.onclick = e => { if (e.target === history) history.close(); };
+
 	mobile.onchange = () => display();
 	display();
 })();

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "mybatis-3-mapper.dtd">
+<mapper namespace="com.geekive.goviz.mapper.ProfileMapper">
+	<select id="accountUid" resultType="string">
+		SELECT ACCOUNT_UID FROM `USER` WHERE EMAIL = #{email}
+	</select>
+	<update id="rename">
+		UPDATE `USER` SET DISPLAY_NAME = #{name} WHERE EMAIL = #{email}
+	</update>
+</mapper>

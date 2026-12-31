@@ -18,12 +18,14 @@
 	<%@ include file="menu.jsp" %>
 	<details class="account">
 		<summary class="team" aria-label="내 계정">
-			<span><c:out value="${initial}"/></span>
-			<div><c:out value="${displayName}"/><small>공공사업 관리</small></div>
+			<img class="avatar" src="${pageContext.request.contextPath}/account/photo" alt="">
+			<div><b data-profile-name><c:out value="${displayName}"/></b><small>공공사업 관리</small></div>
 			<svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg>
 		</summary>
 		<div class="account-actions">
-			<a href="${pageContext.request.contextPath}/reset">비밀번호 변경</a>
+			<c:if test="${not empty profileMenu}">
+				<a href="<c:out value='${profileMenu.route}'/>"><c:out value="${profileMenu.label}"/></a>
+			</c:if>
 			<form method="post" action="${pageContext.request.contextPath}/logout">
 				<input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}">
 				<button>로그아웃</button>

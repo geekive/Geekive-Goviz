@@ -14,12 +14,12 @@ let activeRequest,
 	filters = {};
 
 async function request(path, params, signal) {
-	const response = await fetch('notices' + path + '?' + new URLSearchParams(params), {
+	const response = await govizFetch('notices' + path + '?' + new URLSearchParams(params), {
 		signal,
 		cache: 'no-store'
 	});
 	if (!response.ok) throw Error('조회 실패');
-	return response.json();
+	return response.data;
 }
 
 // 색상과 도형은 지표 구분용이다. 추이는 아래 일자별 데이터로만 그린다.
@@ -115,6 +115,134 @@ document.addEventListener('click', async event => {
 	copyTimer = setTimeout(() => { feedback.hidden = true; }, 1800);
 });
 
+const starIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.6 2.94 5.95 6.57.96-4.75 4.63 1.12 6.54L12 17.6l-5.88 3.08 1.12-6.54-4.75-4.63 6.57-.96Z"/></svg>';
+let favoritesPage = false;
+let savedTotal = 0;
+const pendingStars = new Set();
+const favoriteLink = $('#favoriteLink');
+const grid = $('#favoriteGrid');
+const more = $('#favoriteMore');
+favoriteLink.insertAdjacentHTML('afterbegin', starIcon);
+
+function starAction(saved) {
+	return saved ? '관심사업 해제' : '관심사업 등록';
+}
+
+function starButton(r) {
+	const saved = Number(r.favorite) === 1;
+	const action = starAction(saved);
+	return `<button type="button" class="star" data-row="${esc(r.rowUid)}" aria-pressed="${saved}"
+		aria-label="${esc(r.title)} ${action}" title="${action}">${starIcon}</button>`;
+}
+
+function setStar(button, row, saved) {
+	row.favorite = Number(saved);
+	button.setAttribute('aria-pressed', String(saved));
+	button.title = starAction(saved);
+	button.setAttribute('aria-label', row.title + ' ' + button.title);
+}
+
+let toastTimer;
+function feedbackFavorite(message) {
+	const toast = $('#favoriteToast');
+	clearTimeout(toastTimer);
+	toast.textContent = message;
+	toast.hidden = false;
+	toastTimer = setTimeout(() => { toast.hidden = true; }, 3200);
+}
+
+async function changeFavorite(button) {
+	if (favoritesPage && more.disabled) return;
+	const row = visibleRows.find(item => item.rowUid === button.dataset.row);
+	if (!row || button.hasAttribute('aria-busy')) return;
+	const save = !Number(row.favorite);
+	const related = Array.from(document.querySelectorAll('.star')).filter(el => {
+		const item = visibleRows.find(r => r.rowUid === el.dataset.row);
+		return item && (row === item || (row.businessUid && row.businessUid === item.businessUid));
+	});
+	function paint(saved) {
+		for (const el of related) {
+			const item = visibleRows.find(r => r.rowUid === el.dataset.row);
+			if (el.isConnected && item) setStar(el, item, saved);
+		}
+	}
+
+	// 먼저 별만 전환한다. 저장 실패 시 원래 상태로 돌린다.
+	related.forEach(el => el.setAttribute('aria-busy', 'true'));
+	paint(save);
+	try {
+		const response = await govizFetch('notices/favorite', {
+			method: 'POST',
+			body: new URLSearchParams({ row: row.rowUid, save }),
+			headers: { 'X-CSRF-TOKEN': $('meta[name=csrf]').content }
+		});
+		if (response.status !== 204) throw Error();
+		if (favoritesPage && !save && grid.contains(button)) {
+			const focused = button === document.activeElement;
+			const index = [...grid.querySelectorAll('.star')].indexOf(button);
+			for (const el of related) {
+				const card = el.closest('article');
+				if (!card) continue;
+				card.remove();
+				savedTotal--;
+			}
+			updateSavedCount();
+			const stars = grid.querySelectorAll('.star');
+			if (focused) (stars[index] || stars[stars.length - 1] || grid.querySelector('a, button') || more).focus({ preventScroll: true });
+		}
+		feedbackFavorite(save ? '관심사업에 등록했습니다. 마이페이지에서 선택한 알림만 발송됩니다.' : '관심사업과 메일 알림을 해제했습니다.');
+	} catch {
+		paint(!save);
+		feedbackFavorite('저장하지 못했습니다. 잠시 후 다시 시도해 주세요.');
+	} finally {
+		related.forEach(el => el.removeAttribute('aria-busy'));
+	}
+}
+
+function favoriteCard(r, index) {
+	const primary = r.no ? 'bid' : r.specTitle ? 'spec' : 'plan';
+	const stage = (type, label, available) => available
+		? `<button class="step step-${type}" data-step="${type}" data-index="${index}" data-state="${esc(type === 'bid' ? r.state : label)}">${label}</button>`
+		: `<span>${label}</span>`;
+	const date = r.no ? r.deadline : r.opinionEnd;
+	const warning = r.linkStatus === 'CONFLICT' ? '연결 불일치'
+		: ['CANDIDATE', 'MODEL'].includes(r.matchType) ? '연결 추정' : '';
+	return `<article class="saved-card">
+		<div class="saved-top">
+			<span class="tag" data-kind="${esc(r.category)}">${esc(r.category)}</span>
+			<small>${esc(warning)}</small>${starButton(r)}
+		</div>
+		<button class="saved-name" data-step="${primary}" data-index="${index}">${esc(r.title)}</button>
+		<p>${esc(r.agency)}</p>
+		<strong>${r.amount == null ? '금액 미제공' : number(r.amount) + '원'}</strong>
+		<div class="saved-steps">
+			${stage('plan', '발주계획', r.planTitle)}
+			${stage('spec', '사전규격', r.specTitle && r.registered)}
+			${stage('bid', '입찰공고', r.no)}
+		</div>
+		<div class="saved-meta">${date ? esc((r.no ? '입찰 마감 ' : '의견 마감 ') + date) : esc(r.planned ? '발주 예정 ' + r.planned : '마감일 미정')}
+			<b>${r.no ? esc(left(r) || r.state) : ''}</b>
+		</div>
+	</article>`;
+}
+
+function updateSavedCount() {
+	const count = grid.querySelectorAll('article').length;
+	$('#listTitle').textContent = '관심사업 ' + number(savedTotal) + '건';
+	more.hidden = count >= savedTotal;
+	more.textContent = count ? '더 보기 (' + count + ' / ' + savedTotal + ')' : '다음 관심사업 보기';
+	if (!savedTotal) {
+		const filtered = Object.entries(filters).some(([key, value]) => key !== 'stage' && value);
+		grid.innerHTML = `<div class="saved-empty">${starIcon}
+			<h2>${filtered ? '조건에 맞는 관심사업이 없습니다' : '아직 등록한 관심사업이 없습니다'}</h2>
+			${filtered ? '<button type="button">검색 조건 초기화</button>' : '<a href="#discovery">사업발굴에서 별표로 추가하기 →</a>'}
+		</div>`;
+		if (filtered) grid.querySelector('button').onclick = () => form.querySelector('[type=reset]').click();
+	}
+}
+
+more.onclick = () => load(1, true);
+
 function discoveryRow(r, index) {
 	const open = (step, label) =>
 		`<button type="button" class="step step-${step}" data-state="${esc(step === 'bid' ? r.state : label)}" data-step="${step}" data-index="${index}">${esc(label)}</button>`;
@@ -136,13 +264,13 @@ function discoveryRow(r, index) {
 
 	return `<tr>
 		<td><span class="tag" data-kind="${esc(r.category)}">${esc(r.category)}</span></td>
-		<td><button class="business-name" data-step="${primary}" data-index="${index}">${esc(r.title)}</button>
-			${postedDate(r)}</td>
+		<td><div class="star-title">${starButton(r)}<div><button class="business-name" data-step="${primary}" data-index="${index}">${esc(r.title)}</button>
+			${postedDate(r)}</div></div></td>
 		<td>${esc(r.agency)}</td>
 		<td class="${r.amount == null ? 'unknown' : ''}">${number(r.amount)}</td>
-		<td>${plan}</td>
-		<td>${spec}</td>
-		<td>${bid}</td>
+		<td><div class="stage-cell">${plan}</div></td>
+		<td><div class="stage-cell">${spec}</div></td>
+		<td><div class="stage-cell">${bid}</div></td>
 		<td>${deadline ? `<time class="deadline ${r.no ? 'bid' : 'opinion'}" datetime="${esc(deadline.replace(' ', 'T'))}">
 			${esc(deadline.slice(0, 10))}${note(caption + ' ' + deadline.slice(11))}
 		</time>` : missing}</td>
@@ -198,7 +326,7 @@ function render({ items, total }) {
 					`<tr><td><span class="tag" data-kind="${esc(r.category)}">${esc(r.category)}</span></td>
         <td><button data-no="${esc(r.no)}">${esc(r.title)}</button></td>
         <td>${esc(r.agency)}</td><td class="${r.amount == null ? 'unknown' : ''}">${number(r.amount)}</td><td><span class="state">${esc(r.state)}</span></td>
-        <td>${esc(r.deadline)} <b class="${r.remaining <= 3 ? 'urgent' : ''}">${left(r)}</b></td></tr>`
+        <td><span class="close-date">${esc(r.deadline)}</span> <b class="${r.remaining <= 3 ? 'urgent' : ''}">${left(r)}</b></td></tr>`
 			)
 			.join('') || '<tr><td colspan="6">해당 공고가 없습니다.</td></tr>';
 	}
@@ -208,29 +336,69 @@ function render({ items, total }) {
 	});
 }
 
-async function load(p = 1) {
+let renderedView;
+async function load(p = 1, append = false) {
 	activeRequest?.abort();
 	const controller = new AbortController();
 	activeRequest = controller;
 	page = p;
 	$('#error').hidden = true;
-	$('#pages').replaceChildren();
-	$('tbody').innerHTML = `<tr><td colspan="${home ? 6 : 8}">목록을 불러오는 중입니다.</td></tr>`;
-	$('#listTitle').textContent = home ? '진행 중인 IT 사업' : '검색 결과';
+	const view = favoritesPage ? 'favorites' : home ? 'home' : 'discovery';
+	const results = $('#listTitle').closest('section');
+	results.setAttribute('aria-busy', 'true');
+	more.disabled = true;
+	if (!append && renderedView !== view) {
+		renderedView = null;
+		$('#pages').replaceChildren();
+		more.hidden = true;
+		visibleRows = [];
+		grid.replaceChildren();
+		$('tbody').innerHTML = favoritesPage ? '' : `<tr><td colspan="${home ? 6 : 8}">목록을 불러오는 중입니다.</td></tr>`;
+		$('#listTitle').textContent = home ? '진행 중인 IT 사업' : favoritesPage ? '관심사업' : '검색 결과';
+	}
 	try {
-		const data = await request(
-			home ? '/dashboard' : '',
-			home ? {} : { ...filters, page, sort: $('#sort').value },
-			controller.signal
-		);
+		// 별을 누른 직후 다른 화면으로 이동해도 저장이 끝난 상태를 읽는다.
+		await Promise.allSettled(pendingStars);
 		if (controller.signal.aborted) return;
+		const params = { ...filters, page, sort: $('#sort').value };
+		if (favoritesPage) {
+			params.favorite = true;
+			params.savedOffset = append ? grid.querySelectorAll('article').length : 0;
+		}
+		const data = await request(home ? '/dashboard' : '', home ? {} : params, controller.signal);
+		if (controller.signal.aborted) return;
+		renderedView = view;
+		if (favoritesPage) {
+			if (!append) {
+				visibleRows = [];
+				grid.replaceChildren();
+			}
+			const start = visibleRows.length;
+			visibleRows.push(...data.items);
+			grid.insertAdjacentHTML('beforeend', data.items.map((r, i) => favoriteCard(r, start + i)).join(''));
+			savedTotal = data.items.length ? Number(data.total) : params.savedOffset;
+			updateSavedCount();
+			return;
+		}
 		if (home) dashboard(data);
 		render(data);
 	} catch (e) {
 		if (controller.signal.aborted) return;
-		$('tbody').replaceChildren();
+		if (!append) {
+			renderedView = null;
+			$('tbody').replaceChildren();
+			$('#pages').replaceChildren();
+			grid.replaceChildren();
+			more.hidden = true;
+			$('#listTitle').textContent = home ? '진행 중인 IT 사업' : favoritesPage ? '관심사업' : '검색 결과';
+		}
 		$('#error').hidden = false;
-		$('#error').textContent = '공고를 불러오지 못했습니다. 잠시 후 다시 시도하세요.';
+		$('#error').textContent = '목록을 불러오지 못했습니다. 잠시 후 다시 시도하세요.';
+	} finally {
+		if (!controller.signal.aborted) {
+			results.removeAttribute('aria-busy');
+			more.disabled = false;
+		}
 	}
 }
 
@@ -253,11 +421,17 @@ function search(stage = 'all') {
 
 function route() {
 	const [path, key] = location.hash.split('/');
-	const unified = ['#discovery', '#bids', '#plans'].includes(path);
+	favoritesPage = path === '#favorites';
+	const unified = favoritesPage || ['#discovery', '#bids', '#plans'].includes(path);
+	grid.hidden = !favoritesPage;
+	$('#resultTable').closest('.table-responsive').hidden = favoritesPage;
+	if (favoritesPage) favoriteLink.setAttribute('aria-current', 'page');
+	else favoriteLink.removeAttribute('aria-current');
 	home = !unified;
-	const menu = Array.from(document.querySelectorAll('#navigation a'));
-	const current = menu.find(a => a.hash === (unified ? '#discovery' : path || '#home'));
-	const title   = current?.textContent.trim() || '대시보드';
+	favoriteLink.hidden = !unified && path !== '' && path !== '#home';
+	const menu = Array.from(document.querySelectorAll('#navigation a, .account-actions a'));
+	const current = favoritesPage ? null : menu.find(a => a.hash === (unified ? '#discovery' : path || '#home'));
+	const title = favoritesPage ? '내 관심사업' : current?.textContent.trim() || '대시보드';
 	document.title = 'goviz | ' + title;
 	$('h1').textContent = title;
 	menu.forEach(a => {
@@ -269,25 +443,29 @@ function route() {
 		group.hidden = false;
 		group.previousElementSibling.setAttribute('aria-expanded', 'true');
 	}
-	$('#refresh').hidden = path === '#filters';
+	const preferences = showPreferences(path);
+	const filtersOpen = path === '#filters' && !!current;
+	const promptOpen = window.showRecommendation?.(current ? path : '');
+	const officeOpen = window.showOffice?.(current ? path : '') || promptOpen || false;
+	$('#refresh').hidden = filtersOpen || preferences || officeOpen;
 	activeRequest?.abort();
 	modal.close();
 	$('#error').hidden = true;
 	detailRequest?.abort();
-	$('#filtersPage').hidden = path !== '#filters';
-	$('#noticePage').hidden = path === '#filters';
+	if ($('#filtersPage')) $('#filtersPage').hidden = !filtersOpen;
+	$('#noticePage').hidden = filtersOpen || preferences || officeOpen;
 	if ($('#noticePage').hidden) {
 		$('.title time').hidden = true;
 		window.scrollTo(0, 0);
-		discoveryPage(path);
+		if (filtersOpen) discoveryPage(path);
 		return;
 	}
 	$('#dashboard').hidden = $('#more').hidden = !home;
-	$('#search').hidden = $('#sort').hidden = home;
+	$('#search').hidden = $('#listTools').hidden = home;
 	$('.title time').hidden = !home;
 	$('#search details').open = false;
 	form.reset();
-	$('#sort').value = path === '#bids' && key ? 'due' : 'new';
+	$('#sort').value = favoritesPage || (path === '#bids' && key) ? 'due' : 'new';
 	$('#resultTable').classList.toggle('unified', unified);
 	const headings = home
 		? ['분류', '공고명', '공고기관', '배정예산 (원)', '상태', '입찰마감']
@@ -366,6 +544,12 @@ $('#noticeForm button[type=reset]').onclick = e => {
 $('#sort').onchange = () => load();
 document.addEventListener('click', e => {
 	const b = e.target.closest('button');
+	if (b?.dataset.row) {
+		const task = changeFavorite(b);
+		pendingStars.add(task);
+		task.finally(() => pendingStars.delete(task));
+		return;
+	}
 	if (b?.dataset.step) showStage(visibleRows[b.dataset.index], b.dataset.step);
 	if (b?.dataset.no) detail(b.dataset.no);
 });

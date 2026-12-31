@@ -75,7 +75,7 @@ public class Verification {
 			}
 		}
 		if (signup != (challenge.version == 0))
-			throw new IllegalArgumentException(signup ? "이미 가입된 이메일입니다. 로그인해 주세요." : "가입된 계정이 없습니다. 회원가입을 진행해 주세요.");
+			throw new IllegalArgumentException(signup ? "이미 신청한 이메일입니다. 승인 여부를 확인해 주세요." : "가입된 계정이 없습니다. 회원가입을 진행해 주세요.");
 		return new Grant(email, signup, challenge.version, System.currentTimeMillis() + 600_000);
 	}
 

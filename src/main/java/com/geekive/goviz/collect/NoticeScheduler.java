@@ -1,7 +1,11 @@
 package com.geekive.goviz.collect;
 
+import com.geekive.goviz.mapper.SettingsMapper;
+
 import java.time.LocalDate;
 import java.time.ZoneId;
+
+import com.geekive.goviz.favorite.FavoriteService;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -16,6 +20,8 @@ public class NoticeScheduler {
 
 	private static final Logger		log		= LoggerFactory.getLogger(NoticeScheduler.class);
 	private static final String		ZONE	= "Asia/Seoul";
+	private final SettingsMapper settings;
+	private final FavoriteService favorites;
 	private final LinkCollector			links;
 	private final BusinessLinker		linker;
 	private final PreSpecCollector		specs;
@@ -23,8 +29,10 @@ public class NoticeScheduler {
 	private final String			key;
 
 	public NoticeScheduler(CollectionStore store, PreSpecCollector specs,
-			LinkCollector links, BusinessLinker linker,
+			LinkCollector links, BusinessLinker linker, FavoriteService favorites, SettingsMapper settings,
 			@Value("${goviz.service-key}") String key) {
+		this.favorites = favorites;
+		this.settings = settings;
 		this.store = store;
 		this.links = links;
 		this.linker = linker;
@@ -38,7 +46,9 @@ public class NoticeScheduler {
 			log.error("나라장터 인증키가 없어 수집을 건너뜁니다.");
 			return;
 		}
-		LocalDate today = LocalDate.now(ZoneId.of(ZONE));
+		var now = java.time.ZonedDateTime.now(ZoneId.of(ZONE));
+		if (settings.claimCollection(now.toEpochSecond() / 60) != 1) return;
+		LocalDate today = now.toLocalDate();
 
 		for (LocalDate day : new LocalDate[] { today.minusDays(1), today }) {
 			try {
@@ -83,5 +93,6 @@ public class NoticeScheduler {
 			log.error("공고 역조회 실패: {}", e.getClass().getSimpleName());
 		}
 		linker.reconcile();
+		favorites.notifyChanges();
 	}
 }
