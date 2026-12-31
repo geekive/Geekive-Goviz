@@ -171,9 +171,17 @@ details[open] summary { margin-bottom: 6px }
 #listTools:not([hidden]), #favoriteLink, .star-title { display: flex; gap: 8px; align-items: center }
 .star-title > div { min-width: 0 }
 .star, #favoriteLink { color: #737384; border-radius: 10px }
-#favoriteLink { height: 36px; padding: 0 13px; border: 1px solid var(--line); background: white; font-size: 13px; font-weight: 620; white-space: nowrap }
+#favoriteLink, .discovery-action { height: 36px; padding: 0 13px; border: 1px solid var(--line); background: white; font-size: 13px; font-weight: 620; white-space: nowrap }
 .star { display: grid; place-items: center; width: 32px; height: 32px; flex: none }
 .star[aria-busy=true] { cursor: progress }
+.discovery-action { display: inline-flex; gap: 7px; align-items: center; border-radius: 10px; color: var(--accent) }
+.discovery-action svg { width: 17px; height: 17px }
+.discovery-action:hover { background: var(--wash); border-color: #d9cdfb }
+@container (max-width: 580px) {
+	.title:has(#recommendationLink:not([hidden])) { flex-wrap: wrap; row-gap: 10px }
+	.title:has(#recommendationLink:not([hidden])) .actions { flex-wrap: wrap }
+	.discovery-action { padding: 0 9px; font-size: 12px }
+}
 .star svg, #favoriteLink svg { width: 18px; height: 18px; fill: transparent; stroke: currentColor; stroke-width: 1.65; stroke-linejoin: round; transition: fill .14s, stroke .14s }
 .star:hover, #favoriteLink:hover, #favoriteLink[aria-current] { color: var(--accent); background: var(--wash) }
 #favoriteLink[aria-current] { border-color: #d9cdfb }
@@ -208,7 +216,7 @@ details[open] summary { margin-bottom: 6px }
 #sort { height: 35px; font-size: 13px }
 #filtersPage { overflow: hidden }
 .discovery-panel { padding: 22px 24px 0 }
-#ruleForm { grid-template-columns: 1fr 3fr 1fr 1fr auto auto; margin: 16px 0 }
+#ruleForm { grid-template-columns: minmax(165px,1.5fr) 2fr 1fr 1fr auto auto; margin: 16px 0 }
 #ruleFeedback { margin-inline: 24px }
 #tryRule { background: #f6f5fc; border-radius: 12px; gap: 16px; padding: 16px; margin: 20px 24px 8px; flex-wrap: wrap }
 #tryRule input[type=text], #tryRule input[name=title] { flex: 1 }
@@ -231,11 +239,11 @@ tr + tr td { border-top: 1px solid #ededf2 }
 tr:hover td { background: #faf9ff }
 :is(td,th):first-child { padding-left: 24px; white-space: nowrap }
 :is(td,th):last-child { padding-right: 24px }
-#resultTable :is(td,th):nth-child(4) { text-align: right; white-space: nowrap; font-weight: 570; padding-right: 23px }
-#resultTable td:nth-child(3) { color: #555661 }
-#resultTable :is(td,th):nth-child(n+5) { text-align: center; white-space: nowrap }
-#resultTable td:nth-child(2) button { font-weight: 630; font-size: 15px; text-align: left; line-height: 1.4 }
-#resultTable td:nth-child(2) button:hover { text-decoration: underline; text-underline-offset: 3px }
+#resultTable :is(td,th):nth-child(5) { text-align: right; white-space: nowrap; font-weight: 570; padding-right: 23px }
+#resultTable td:nth-child(4) { color: #555661 }
+#resultTable :is(td,th):nth-child(n+6) { text-align: center; white-space: nowrap }
+#resultTable td:nth-child(3) button { font-weight: 630; font-size: 15px; text-align: left; line-height: 1.4 }
+#resultTable td:nth-child(3) button:hover { text-decoration: underline; text-underline-offset: 3px }
 #resultTable small { display: block; font-size: 12px; font-weight: 450; color: var(--sub); margin-top: 4px }
 #resultTable .posted-date { font-weight: 560 }
 #resultTable .posted-date time { margin-left: 3px }
@@ -249,9 +257,19 @@ tr:hover td { background: #faf9ff }
 #resultTable .deadline small { display: block; margin: 3px 0 0; color: inherit; font-weight: 550 }
 #resultTable .deadline::before { content: ""; display: inline-block; width: 6px; height: 6px; margin: 0 6px 2px 0; background: currentColor; border-radius: 50% }
 #resultTable small.stage-number { color: #737480; font-size: 11.5px; letter-spacing: -.025em; white-space: nowrap }
+.classification { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 4px }
+.classification .tag { font-size: 12px; padding: 4px 7px }
+.classification em { font-size: 10px; margin-left: 4px; font-style: normal; opacity: .85 }
+.work-label { font-size: 12px; font-weight: 560; color: #454657; white-space: nowrap }
+.saved-top { flex-wrap: wrap }
+#resultTable td:nth-child(2) { padding-inline: 6px }
+.tag[data-kind="모바일·앱"] { color: #056953; background: #e1f7f0 }
+.tag[data-kind="AI·데이터"] { color: #9e4717; background: #fff0e3 }
+.tag[data-kind="클라우드·인프라"] { color: #036281; background: #e3f6fd }
+.tag[data-kind="정보보안"] { color: #97305b; background: #ffedf5 }
 .tag, .step, .state { display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; padding: 4px 10px; font-size: 13px; font-weight: 600; border-radius: 8px; background: #f1f2f6; color: #555766 }
-.tag[data-kind="웹"], .step-spec { color: #6542d4; background: #f1edff }
-.tag[data-kind="정보화"], .step-plan { color: #265fbb; background: #edf4ff }
+.tag[data-kind="웹·홈페이지"], .step-spec { color: #6542d4; background: #f1edff }
+.tag[data-kind="업무 시스템"], .step-plan { color: #265fbb; background: #edf4ff }
 .step[data-state="진행"], .state { background: #e4f8f0; color: #087454 }
 .step[data-state="취소"] { background: #fff1ed; color: #b0371e }
 .step:hover { box-shadow: inset 0 0 0 1px currentColor }
@@ -354,38 +372,38 @@ dialog .head h2 { font-size: 15px; color: var(--accent) }
 	#detail dl { grid-template-columns: 72px 1fr; padding: 14px }
 	#detail h2 { font-size: 19px }
 }
-@container (max-width: 1110px) {
+@container (max-width: 1210px) {
 	#resultTable, #resultTable.unified { display: block; min-width: 0 }
 	#resultTable thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden }
 	#resultTable tbody { display: block }
 	#resultTable tr { display: grid; grid-template-columns: 1fr 1fr auto; align-items: start; padding: 16px 14px; gap: 8px; border-top: 1px solid var(--line) }
 	#resultTable.unified tr td:nth-child(n), #resultTable tr td:nth-child(n) { border: 0; width: auto; padding: 0; font-size: 13px; text-align: left }
-	#resultTable td:nth-child(2), #resultTable td[colspan] { grid-column: 1/-1 }
-	#resultTable td:nth-child(3) { grid-column: 1/3 }
-	#resultTable tr td:nth-child(4) { text-align: right }
-	#resultTable td:nth-child(4):not(.unknown)::after { content: "원" }
-	#resultTable td:nth-child(5) { grid-column: 1 }
-	#resultTable tr td:last-child:not([colspan]) { grid-row: 1; grid-column: 2/4; text-align: right }
+	#resultTable td:nth-child(3), #resultTable td[colspan] { grid-column: 1/-1 }
+	#resultTable td:nth-child(4) { grid-column: 1/3 }
+	#resultTable tr td:nth-child(5) { text-align: right }
+	#resultTable td:nth-child(5):not(.unknown)::after { content: "원" }
+	#resultTable td:nth-child(6) { grid-column: 1 }
+	#resultTable tr td:last-child:not([colspan]) { grid-row: 1; grid-column: 3; text-align: right }
 	#resultTable tr td:last-child .deadline small { margin-top: 0 }
-	#resultTable.unified tr td:nth-child(n+5):not(:last-child) { text-align: center; padding-top: 9px; border-top: 1px dashed var(--line) }
-	.unified td:nth-child(5)::before { content: "발주계획" }
-	.unified td:nth-child(6)::before { content: "사전규격" }
-	.unified td:nth-child(7)::before { content: "입찰공고" }
+	#resultTable.unified tr td:nth-child(n+6):not(:last-child) { text-align: center; padding-top: 9px; border-top: 1px dashed var(--line) }
+	.unified td:nth-child(6)::before { content: "발주계획" }
+	.unified td:nth-child(7)::before { content: "사전규격" }
+	.unified td:nth-child(8)::before { content: "입찰공고" }
 	.unified td::before { display: block; font-size: 12px; color: var(--sub); margin-bottom: 4px }
-	#resultTable td:nth-child(4) { justify-self: end }
-	#resultTable td:nth-child(4):not(.unknown) { min-width: max-content }
+	#resultTable td:nth-child(5) { justify-self: end }
+	#resultTable td:nth-child(5):not(.unknown) { min-width: max-content }
 	#resultTable td:first-child[colspan] { white-space: normal }
 }
-@container (min-width: 761px) and (max-width: 1110px) {
+@container (min-width: 761px) and (max-width: 1210px) {
 	#resultTable tbody { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)) }
 	#resultTable tr:nth-child(even) { border-left: 1px solid var(--line) }
 	#resultTable tr { padding: 18px 20px; grid-template-rows: auto 1fr auto auto }
 	#resultTable tr:has([colspan]) { grid-column: 1/-1 }
 }
-@container (max-width: 1110px) {
+@container (max-width: 1210px) {
 	#resultTable.unified tr { grid-template-columns: repeat(3, minmax(0, 1fr)) }
 	#resultTable small.stage-number { font-size: 10.5px; white-space: normal }
-	#resultTable.unified tr td:nth-child(3) { padding-right: 18px }
+	#resultTable.unified tr td:nth-child(4) { padding-right: 18px }
 }
 @container (max-width: 370px) {
 	#resultTable.unified tr { padding-inline: 8px; gap: 8px 3px }
@@ -467,17 +485,18 @@ dialog .head h2 { font-size: 15px; color: var(--accent) }
 }
 
 /* 열 너비는 데이터 도착 전부터 헤더 기준으로 고정한다. */
-@container (width > 1110px) {
+@container (width > 1210px) {
 	#resultTable { table-layout: fixed }
-	#resultTable th:first-child { width: 94px }
-	#resultTable th:nth-child(3) { width: 15% }
-	#resultTable th:nth-child(4) { width: 154px }
-	#resultTable th:nth-child(5) { width: 90px }
+	#resultTable th:first-child { width: 146px }
+	#resultTable th:nth-child(2) { width: 104px }
+	#resultTable th:nth-child(4) { width: 12% }
+	#resultTable th:nth-child(5) { width: 136px }
+	#resultTable th:nth-child(6) { width: 90px }
 	#resultTable th:last-child { width: 180px }
-	#resultTable.unified th:nth-child(n+5):nth-child(-n+7) { width: 115px }
+	#resultTable.unified th:nth-child(n+6):nth-child(-n+8) { width: 115px }
 	#resultTable.unified th:last-child { width: 136px }
-	#resultTable.unified td:nth-child(n+5):nth-child(-n+7) .text-secondary { display: block; line-height: 28px }
-	#resultTable.unified td:nth-child(n+5):nth-child(-n+7) small { white-space: normal }
+	#resultTable.unified td:nth-child(n+6):nth-child(-n+8) .text-secondary { display: block; line-height: 28px }
+	#resultTable.unified td:nth-child(n+6):nth-child(-n+8) small { white-space: normal }
 	#resultTable.unified .copy-number { overflow-wrap: anywhere }
 }
 @container (width > 760px) {
@@ -507,7 +526,7 @@ dialog .head h2 { font-size: 15px; color: var(--accent) }
 #mypage .preference-line + .preference-line { border-top: 1px solid var(--line) }
 
 /* 사업 단계의 버튼 중심은 행 중앙에 고정하고 번호와 설명은 아래로 흐른다. */
-@container (width > 1110px) {
+@container (width > 1210px) {
 	#resultTable.unified td:has(.stage-cell) { vertical-align: middle; padding-block: 37px }
 	.stage-cell { height: 28px; line-height: 28px }
 	.stage-cell .step { height: 28px; line-height: 20px; vertical-align: top }
@@ -518,15 +537,15 @@ dialog .head h2 { font-size: 15px; color: var(--accent) }
 	#resultTable:not(.unified) td:last-child { white-space: normal }
 	.close-date { display: inline-block }
 }
-#resultTable:not(.unified) td:nth-child(2) button { max-width: 100%; overflow-wrap: anywhere }
-#resultTable:not(.unified) td:nth-child(4) { white-space: normal; overflow-wrap: anywhere }
-@container (max-width: 1110px) {
+#resultTable:not(.unified) td:nth-child(3) button { max-width: 100%; overflow-wrap: anywhere }
+#resultTable:not(.unified) td:nth-child(5) { white-space: normal; overflow-wrap: anywhere }
+@container (max-width: 1210px) {
 	#resultTable:not(.unified) tr { grid-template-columns: minmax(76px,1fr) minmax(0,1fr) minmax(0,1fr) }
 	#resultTable:not(.unified) tr td:last-child { white-space: normal; min-width: 0 }
-	#resultTable:not(.unified) tr td:nth-child(4) { min-width: 0; grid-column: 2/4; grid-row: 3 }
-	#resultTable:not(.unified) tr td:nth-child(3) { grid-column: 1/-1 }
-	#resultTable:not(.unified) tr td:nth-child(5) { grid-row: 3; grid-column: 1 }
-	#resultTable:not(.unified) tr td:nth-child(2) { grid-row: 2 }
+	#resultTable:not(.unified) tr td:nth-child(5) { min-width: 0; grid-column: 2/4; grid-row: 3 }
+	#resultTable:not(.unified) tr td:nth-child(4) { grid-column: 1/-1 }
+	#resultTable:not(.unified) tr td:nth-child(6) { grid-row: 3; grid-column: 1 }
+	#resultTable:not(.unified) tr td:nth-child(3) { grid-row: 2 }
 }
 #loadingWheel {
 	position: fixed; inset: 0; margin: auto; width: 58px; height: 58px; padding: 12px; z-index: 9999;
@@ -612,4 +631,36 @@ dialog .head h2 { font-size: 15px; color: var(--accent) }
 	.preference-line p { font-size: 13px }
 	.preference-switch { flex-direction: column-reverse; gap: 4px }
 	.preference-note { font-size: 12px }
+}
+
+@container (max-width: 1210px) {
+	#resultTable tr td:nth-child(2) { grid-column: 2; grid-row: 1 }
+	#resultTable td:first-child:not([colspan])::before, #resultTable td:nth-child(2)::before {
+		display: block; font-size: 11px; color: var(--sub); margin-bottom: 5px;
+	}
+	#resultTable td:first-child:not([colspan])::before { content: "사업 분야" }
+	#resultTable td:nth-child(2)::before { content: "업무 유형" }
+	.classification { max-width: 100% }
+	.classification .tag { white-space: normal; word-break: keep-all; overflow-wrap: anywhere }
+}
+@container (max-width: 420px) {
+	.classification .tag, .work-label { font-size: 11px; padding-inline: 3px; letter-spacing: -.05em }
+	.classification .tag { flex-wrap: wrap }
+	#resultTable td:first-child { white-space: normal }
+}
+
+#ruleExceptions { grid-column: 1/-1; margin: 0 }
+#ruleExceptions > div, .rule-query { display: flex; flex-wrap: wrap; gap: 10px }
+#ruleExceptions > div { padding-top: 10px }
+#ruleExceptions label { flex: 1 1 210px }
+#filtersPage .head { flex-wrap: wrap; gap: 10px; margin-block: 16px }
+.rule-query { max-width: 100% }
+.rule-query :is(select,input) { flex: 1 1 160px; min-width: 0; max-width: 100% }
+#ruleRows small { display: block; color: var(--sub); font-size: 11px }
+#ruleRows td:nth-child(2), #decision { overflow-wrap: anywhere }
+#decision:not(:empty) { flex-basis: 100% }
+#ruleRows td:first-child { white-space: normal; word-break: keep-all }
+@container (max-width: 520px) {
+	#ruleForm label:first-of-type, #ruleForm label:nth-of-type(2) { grid-column: 1/-1 }
+	#ruleTabs button { padding-inline: 5px }
 }

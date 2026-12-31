@@ -19,10 +19,8 @@ public class NoticeController {
 
 	private final FilterMapper filters;
 
-	private Map<String, String> webPatterns() {
-		var rules = new FilterRules(filters);
-
-		return Map.of("webTitle", rules.webPattern(false), "webWord", rules.webPattern(true));
+	private Map<String, String> patterns() {
+		return new FilterRules(filters).patterns();
 	}
 
 	public NoticeController(NoticeMapper mapper, FilterMapper filters) {
@@ -44,7 +42,7 @@ public class NoticeController {
 			@RequestParam(name = "stage", defaultValue = "") String stage,
 			@RequestParam(name = "month", defaultValue = "") String month,
 			@RequestParam(name = "page", defaultValue = "1") int page) {
-		var args = new java.util.HashMap<String, Object>(webPatterns());
+		var args = new java.util.HashMap<String, Object>(patterns());
 
 		args.putAll(Map.of(
 				"q"         , q.strip(),
@@ -76,7 +74,7 @@ public class NoticeController {
 
 	@GetMapping("/dashboard")
 	public Map<String, Object> dashboard() {
-		var args = webPatterns();
+		var args = patterns();
 
 		return Map.of(
 				"metrics"   , mapper.metrics(args),

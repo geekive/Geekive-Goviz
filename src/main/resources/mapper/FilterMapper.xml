@@ -9,6 +9,8 @@
 			, FILTER_TYPE  AS type
 			, KEYWORD      AS keyword
 			, MATCH_MODE   AS mode
+			, SKIP_PREFIX AS skipPrefix
+			, SKIP_SUFFIX AS skipSuffix
 			, ENABLED+0    AS enabled
 		FROM
 			COLLECTION_FILTER
@@ -21,12 +23,14 @@
 			FILTER_TYPE   AS type
 			, KEYWORD     AS keyword
 			, MATCH_MODE  AS mode
+			, SKIP_PREFIX AS skipPrefix
+			, SKIP_SUFFIX AS skipSuffix
 		FROM
 			COLLECTION_FILTER
 		WHERE
 			ENABLED = 1
 		ORDER BY
-			FIELD(FILTER_TYPE, 'WEB', 'EXCLUDE', 'IT'), FILTER_ID
+			FILTER_TYPE = 'EXCLUDE' DESC, FILTER_ID
 	</select>
 
 	<insert id="insert">
@@ -35,12 +39,16 @@
 			, FILTER_TYPE
 			, KEYWORD
 			, MATCH_MODE
+			, SKIP_PREFIX
+			, SKIP_SUFFIX
 			, ENABLED
 		) VALUES (
 			#{id}
 			, #{type}
 			, #{keyword}
 			, #{mode}
+			, #{skipPrefix}
+			, #{skipSuffix}
 			, #{enabled}
 		)
 	</insert>
@@ -51,6 +59,8 @@
 			FILTER_TYPE   = #{type}
 			, KEYWORD     = #{keyword}
 			, MATCH_MODE  = #{mode}
+			, SKIP_PREFIX = #{skipPrefix}
+			, SKIP_SUFFIX = #{skipSuffix}
 			, ENABLED     = #{enabled}
 		WHERE
 			FILTER_UID = #{id}

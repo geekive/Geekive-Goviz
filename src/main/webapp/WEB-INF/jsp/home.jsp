@@ -5,11 +5,11 @@
 	<head>
 		<title>goviz | 대시보드</title>
 		<%@ include file="common/head.jsp" %>
-		<script defer src="${pageContext.request.contextPath}/js/goviz.js?v=38"></script>
+		<script defer src="${pageContext.request.contextPath}/js/goviz.js?v=43"></script>
 		<script defer src="${pageContext.request.contextPath}/js/settings.js?v=3"></script>
 		<script defer src="${pageContext.request.contextPath}/js/profile.js?v=1"></script>
 		<meta name="csrf" content="${_csrf.token}">
-		<c:if test="${admin}"><script defer src="${pageContext.request.contextPath}/js/discovery.js?v=23"></script></c:if>
+		<c:if test="${admin}"><script defer src="${pageContext.request.contextPath}/js/discovery.js?v=25"></script></c:if>
 		<c:if test="${manager}">
 			<link rel="stylesheet" href="${pageContext.request.contextPath}/css/office.css?v=1">
 			<script defer src="${pageContext.request.contextPath}/js/office.js?v=1"></script>
@@ -26,6 +26,15 @@
 				<h1></h1>
 				<div class="actions">
 					<time></time>
+					<c:if test="${not empty recommendationMenu}">
+						<a id="recommendationLink" class="discovery-action" hidden href="<c:out value='${recommendationMenu.route}'/>" title="AI 추천 설정">
+							<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></svg>
+							<span>AI 추천 설정</span>
+						</a>
+						<a id="returnDiscovery" class="discovery-action" hidden href="#discovery">
+							<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>사업발굴
+						</a>
+					</c:if>
 					<a id="favoriteLink" hidden href="#favorites" aria-label="내 관심사업" title="내 관심사업">내 관심사업</a>
 					<button id="refresh" title="화면 새로고침" aria-label="화면 새로고침"><svg viewBox="0 0 24 24"><path d="M21 4v6h-6M3 20v-6h6M4 9a8.5 8.5 0 0 1 15-3l2 4M3 14l2 4a8.5 8.5 0 0 0 15-3"/></svg></button>
 				</div>
@@ -62,17 +71,24 @@
 						</label>
 						<label>발주 예정 월<input type="month" name="month"></label>
 						<label>사업 분야<select name="category">
-								<option value="">IT 전체</option>
-								<option value="웹">웹·홈페이지</option>
-								<option value="정보화">정보화사업 표시</option>
+								<option value="">전체</option>
+								<option>웹·홈페이지</option>
+								<option>업무 시스템</option>
+								<option>모바일·앱</option>
+								<option>AI·데이터</option>
+								<option>클라우드·인프라</option>
+								<option>정보보안</option>
 								<option>기타 IT</option>
+								<option>분류 보류</option>
 							</select>
 						</label>
 						<label>업무 유형<select name="work">
 								<option value="">전체</option>
-								<option value="maintenance">운영·유지보수</option>
-								<option value="development">개발·구축</option>
-								<option value="upgrade">개편·고도화</option>
+								<option>운영·유지보수</option>
+								<option>개발·구축</option>
+								<option>개편·고도화</option>
+								<option>컨설팅·감리</option>
+								<option>기타</option>
 							</select>
 						</label>
 						<label>공고 상태<select name="status">
@@ -93,7 +109,7 @@
 						<button type="reset">초기화</button><button
 							class="primary">검색</button>
 					</form>
-					<details><summary>단계 표시 안내</summary>단계별 버튼을 누르면 상세 정보를 볼 수 있습니다. ‘연결 추정’은 사업명·기관·금액이 일치한 경우입니다. ‘AI 추정’은 같은 기관의 사업명 유사도와 예산을 비교한 결과입니다. — 표시는 연결 정보가 없다는 뜻입니다.</details>
+					<details><summary>분류 및 단계 안내</summary>사업 분야와 업무 유형은 제목에서 복수로 판정합니다. 웹·홈페이지에는 업무 시스템 키워드로 판단한 후보도 포함됩니다. 단계별 버튼을 누르면 상세 정보를 볼 수 있습니다. ‘연결 추정’은 사업명·기관·금액이 일치한 경우입니다. ‘AI 추정’은 같은 기관의 사업명 유사도와 예산을 비교한 결과입니다. — 표시는 연결 정보가 없다는 뜻입니다.</details>
 				</section>
 
 				<section>
@@ -118,7 +134,8 @@
 						<table id="resultTable">
 							<thead>
 								<tr>
-									<th>분류</th>
+									<th>사업 분야</th>
+									<th>업무 유형</th>
 									<th>공고명</th>
 									<th>공고기관</th>
 									<th>배정예산 (원)</th>

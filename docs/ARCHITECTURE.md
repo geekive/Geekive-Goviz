@@ -25,12 +25,12 @@ JSP는 `src/main/webapp/WEB-INF/jsp`에 있다. 공통 영역은 `common`에 두
 - `js/office.js`와 `js/recommendation.js`는 회사·회원 관리와 추천 조건 편집을 담당한다.
 - `js/layout.js`는 공통 레이아웃과 메뉴 동작을 처리한다.
 - `js/goviz.js`는 대시보드, 목록, 상세, 관심사업 표시를 담당한다.
-- `js/discovery.js`는 수집 필터 편집과 미리보기를 담당한다.
+- `js/discovery.js`는 수집·분류 규칙 편집과 미리보기를 담당한다.
 
 ## 수집과 연결
 
 1. `collect/NoticeScheduler`가 `COLLECTION_ENABLED`와 `LAST_SLOT`을 조건으로 한 번의 UPDATE로 실행권을 얻는다. 실행권을 받은 서버가 한국 시간 08시·13시·18시에 전날과 당일의 용역 입찰공고와 발주계획을 조회한다.
-2. `FilterRules`가 `COLLECTION_FILTER`의 활성 규칙을 WEB → EXCLUDE → IT 순으로 평가한다. 첫 일치가 판정을 결정한다. 일치하지 않은 입찰공고는 정보화사업 여부를 사용한다. 발주계획은 이 대체 조건을 사용하지 않는다.
+2. FilterRules는 COLLECTION_FILTER에서 활성 규칙을 가져와 일반 수집 시 수집 제외를 사업 분야보다 우선한다. 업무 유형과 보류 규칙은 수집을 유발하지 않는다. 공식 번호를 통한 연계 보완은 유지한다. 미리보기와 목록은 동일한 MyBatis 분류 SQL과 바인딩한 패턴을 쓴다.
 3. `CollectionStore`와 매퍼가 `BID_NOTICE`, `ORDER_PLAN`에 일괄 저장·갱신한다. `PreSpecCollector`는 기존 계획에 뒤늦게 연결되는 사전규격도 확인한다.
 4. `LinkCollector`가 공고 연결 근거를 보완하고 `BusinessLinker`가 원천 번호를 보존하면서 사업 단위로 정리한다. `SpecModel`은 공식 연결 사례를 이용해 후보를 추정한다. `PRE_SPEC`, `PLAN_SPEC_EVIDENCE`, `SPEC_PREDICTION`, `BUSINESS` 관련 쿼리는 매퍼 XML에서 확인한다.
 5. 수집이 끝나면 `FavoriteService.notifyChanges`를 호출한다. 별도 점검은 기본 08시 30분·13시 30분·18시 30분에 실행한다.
@@ -55,3 +55,7 @@ JSP는 `src/main/webapp/WEB-INF/jsp`에 있다. 공통 영역은 `common`에 두
 - Spring Security와 Spring Session JDBC를 사용한다. 세션 테이블은 `SPRING_SESSION`과 `SPRING_SESSION_ATTRIBUTES`이며 자동 생성이 꺼져 있다. 유휴 만료는 30분, 만료 세션 정리는 5분 간격이다. `LOGIN_HISTORY`는 최근 30건을 표시하고 매일 한국 시간 03시 15분에 90일이 지난 기록을 지운다.
 
 실제 설정 파일과 배포 절차는 [SETUP.md](../SETUP.md)를 참고한다. 이 문서의 테이블 목록은 코드 탐색용이며 운영 스키마 검증 결과를 의미하지 않는다.
+
+## 사업발굴 분류
+
+NoticeMapper.xml의 classification은 사업 분야와 업무 유형을 각각 복수 판정한다. PreSpecMapper.pendingClassification은 현재 입력과 완료 버전을 비교한다. [분류와 AI 연동 계약](CLASSIFICATION.md)을 참고한다.

@@ -3,8 +3,41 @@
 
 <mapper namespace="com.geekive.goviz.mapper.NoticeMapper">
 
-	<sql id="latest">
-		WITH latest AS (
+	<!-- 수집기에서 생성한 패턴만 바인딩한다. -->
+	<sql id="webEvidence">
+		(subject REGEXP #{WEB_TEXT} OR TITLE REGEXP #{WEB_WORD}) AS webMatch
+		, (subject REGEXP #{WEB_HINT_TEXT} OR TITLE REGEXP #{WEB_HINT_WORD}) AS webCandidate
+	</sql>
+
+	<sql id="classification">
+		CASE WHEN (subject REGEXP #{REVIEW_TEXT} OR TITLE REGEXP #{REVIEW_WORD}) AND webMatch = 0 THEN '분류 보류'
+			ELSE COALESCE(NULLIF(CONCAT_WS(',',
+				IF(webMatch = 1 OR webCandidate = 1, '웹·홈페이지', NULL),
+				IF(webCandidate = 1 OR (subject REGEXP #{BUSINESS_TEXT} OR TITLE REGEXP #{BUSINESS_WORD}), '업무 시스템', NULL),
+				IF((subject REGEXP #{MOBILE_TEXT} OR TITLE REGEXP #{MOBILE_WORD}), '모바일·앱', NULL),
+				IF((subject REGEXP #{DATA_TEXT} OR TITLE REGEXP #{DATA_WORD}), 'AI·데이터', NULL),
+				IF((subject REGEXP #{CLOUD_TEXT} OR TITLE REGEXP #{CLOUD_WORD}), '클라우드·인프라', NULL),
+				IF((subject REGEXP #{SECURITY_TEXT} OR TITLE REGEXP #{SECURITY_WORD}), '정보보안', NULL)
+			), ''), '기타 IT')
+		END AS category
+		, COALESCE(NULLIF(CONCAT_WS(',',
+			IF((subject REGEXP #{MAINTAIN_TEXT} OR TITLE REGEXP #{MAINTAIN_WORD}), '운영·유지보수', NULL),
+			IF((subject REGEXP #{BUILD_TEXT} OR TITLE REGEXP #{BUILD_WORD}), '개발·구축', NULL),
+			IF((subject REGEXP #{UPGRADE_TEXT} OR TITLE REGEXP #{UPGRADE_WORD}), '개편·고도화', NULL),
+			IF((subject REGEXP #{CONSULT_TEXT} OR TITLE REGEXP #{CONSULT_WORD}), '컨설팅·감리', NULL)
+		), ''), '기타') AS workType
+	</sql>
+
+	<select id="preview" resultType="map">
+		SELECT <include refid="classification"/>, webCandidate AND NOT webMatch AS estimated
+		FROM (
+			SELECT sample.*, <include refid="webEvidence"/>
+			FROM (SELECT #{title} AS TITLE, REPLACE(#{title}, ' ', '') AS subject) sample
+		) evidence
+	</select>
+
+	<sql id="notices">
+		WITH notices AS (
 
 			SELECT
 				n.*
@@ -14,11 +47,7 @@
 					WHEN CLOSE_AT &lt;= (UTC_TIMESTAMP() + INTERVAL 9 HOUR) THEN '마감'
 					ELSE '진행'
 				END AS state
-				, CASE
-					WHEN REPLACE(TITLE, ' ', '') REGEXP #{webTitle} OR TITLE REGEXP #{webWord} THEN '웹'
-					WHEN INFO_YN = 'Y' THEN '정보화'
-					ELSE '기타 IT'
-				END AS category
+				, REPLACE(TITLE, ' ', '') AS subject
 				, DATEDIFF(CLOSE_AT, DATE(UTC_TIMESTAMP() + INTERVAL 9 HOUR)) AS remaining
 			FROM
 				BID_NOTICE n
@@ -29,6 +58,14 @@
 					WHERE b.NOTICE_NO = n.NOTICE_NO
 						AND b.NOTICE_ORD &gt; n.NOTICE_ORD
 				)
+		)
+	</sql>
+
+	<sql id="latest">
+		<include refid="notices"/>
+		, latest AS (
+			SELECT evidence.*, <include refid="classification"/>
+			FROM (SELECT notices.*, <include refid="webEvidence"/> FROM notices) evidence
 		)
 	</sql>
 
@@ -43,6 +80,8 @@
 		, BUDGET                                   AS amount
 		, state
 		, category
+		, workType
+		, IF(webMatch = 0 AND webCandidate = 1 AND FIND_IN_SET('웹·홈페이지', category), 1, 0) AS webEstimated
 		, remaining
 		, DATE_FORMAT(CLOSE_AT, '%Y-%m-%d %H:%i')  AS deadline
 	</sql>
@@ -54,29 +93,15 @@
 			<if test="q != ''">
 				AND (LOCATE(#{q}, TITLE) OR LOCATE(#{q}, AGENCY) OR LOCATE(#{q}, CLIENT) OR LOCATE(#{q}, NOTICE_NO))
 			</if>
-			<if test="category == '정보화'">
-				AND INFO_YN = 'Y'
-			</if>
-			<if test="category != '' and category != 'candidate' and category != '정보화'">
-				AND category = #{category}
+			<if test="category != '' and category != 'candidate'">
+				AND FIND_IN_SET(#{category}, category) > 0
 			</if>
 			<include refid="workStatus"/>
 		</where>
 	</sql>
 
 	<sql id="workStatus">
-		<!-- 한 공고가 운영과 개발 양쪽에 해당할 수 있다. -->
-		<choose>
-			<when test="work == 'maintenance'">
-				AND REPLACE(TITLE, ' ', '') REGEXP '운영|유지|보수|관리용역|안정화|기술지원'
-			</when>
-			<when test="work == 'development'">
-				AND REPLACE(TITLE, ' ', '') REGEXP '구축|개발|제작|도입|신설'
-			</when>
-			<when test="work == 'upgrade'">
-				AND REPLACE(TITLE, ' ', '') REGEXP '고도화|개선|개편|개량|리뉴얼|재구축|전환|개발개선'
-			</when>
-		</choose>
+		<if test="work != ''">AND FIND_IN_SET(#{work}, workType) > 0</if>
 		<if test="status != ''">
 			AND state = #{status}
 		</if>
@@ -87,13 +112,13 @@
 
 	<!-- 공고별 최신 차수, 공고가 연결되지 않은 규격, 아직 후속 자료가 없는 발주계획 순으로 합친다. -->
 	<sql id="discovery">
-		<include refid="latest"/>
+		<include refid="notices"/>
 		, links AS (
 			SELECT
 				N.NOTICE_UID
 				, S.SPEC_UID
 				, IF(N.PLAN_NO IS NULL, S.PLAN_UID, P.PLAN_UID) AS PLAN_UID
-			FROM latest N
+			FROM notices N
 			LEFT JOIN PRE_SPEC S ON S.SPEC_NO = N.SPEC_NO
 			LEFT JOIN ORDER_PLAN P ON P.PLAN_NO = N.PLAN_NO
 
@@ -101,7 +126,7 @@
 
 			SELECT NULL, S.SPEC_UID, S.PLAN_UID
 			FROM PRE_SPEC S
-			WHERE NOT EXISTS (SELECT 1 FROM latest N WHERE N.SPEC_NO = S.SPEC_NO)
+			WHERE NOT EXISTS (SELECT 1 FROM notices N WHERE N.SPEC_NO = S.SPEC_NO)
 		)
 		, entries AS (
 			SELECT * FROM links
@@ -110,7 +135,7 @@
 			FROM ORDER_PLAN P
 			WHERE NOT EXISTS (SELECT 1 FROM links L WHERE L.PLAN_UID = P.PLAN_UID)
 		)
-		, discovered AS (
+		, stages AS (
 			SELECT
 				COALESCE(N.NOTICE_UID, S.SPEC_UID, P.PLAN_UID) AS ROW_UID
 				, P.BUSINESS_UID AS PLAN_BIZ
@@ -145,17 +170,18 @@
 				, S.REGISTERED_AT
 				, S.OPINION_END
 				, S.FILES_JSON AS SPEC_FILES
+				, CASE
+					WHEN S.SPEC_UID IS NULL THEN 'WAIT_SPEC'
+					WHEN S.SPEC_REVISION IS NULL THEN 'WAIT_FILE'
+					WHEN S.SPEC_REVISION = S.CLASSIFIED_REVISION THEN 'CURRENT'
+					ELSE 'PENDING'
+				END AS SPEC_STATE
 				, P.FROM_NOTICE + 0 AS PLAN_SOURCE
 				, N.LINK_STATUS
 				, IF(N.PLAN_NO IS NULL, S.MATCH_TYPE, 'REFERENCE') AS MATCH_TYPE
-				, CASE
-					WHEN N.NOTICE_NO IS NOT NULL THEN N.category
-					WHEN REPLACE(COALESCE(S.TITLE, P.TITLE), ' ', '') REGEXP #{webTitle}
-						OR COALESCE(S.TITLE, P.TITLE) REGEXP #{webWord} THEN '웹'
-					ELSE '기타 IT'
-				END AS category
+				, REPLACE(COALESCE(N.TITLE, S.TITLE, P.TITLE), ' ', '') AS subject
 			FROM entries E
-			LEFT JOIN latest N ON N.NOTICE_UID = E.NOTICE_UID
+			LEFT JOIN notices N ON N.NOTICE_UID = E.NOTICE_UID
 			LEFT JOIN PRE_SPEC S ON S.SPEC_UID = E.SPEC_UID
 			LEFT JOIN ORDER_PLAN P ON P.PLAN_UID = E.PLAN_UID
 		)
@@ -177,7 +203,7 @@
 			D.LINK_STATUS AS linkStatus, D.KIND AS kind,
 			DATE_FORMAT(D.CLOSE_AT, '%Y-%m-%d %H:%i:%s') AS closes,
 			DATE_FORMAT(D.OPINION_END, '%Y-%m-%d %H:%i') AS opinionEnd
-		FROM discovered D
+		FROM stages D
 		<include refid="favoriteJoin"/>
 		<where>
 			<if test="email != null">U.EMAIL = #{email}</if>
@@ -189,11 +215,15 @@
 
 	<select id="favoriteTarget" resultType="string">
 		<include refid="discovery"/>
-		SELECT BUSINESS_UID FROM discovered WHERE ROW_UID = #{row}
+		SELECT BUSINESS_UID FROM stages WHERE ROW_UID = #{row}
 	</select>
 
 	<select id="discover" resultType="map">
 		<include refid="discovery"/>
+		, discovered AS (
+			SELECT evidence.*, <include refid="classification"/>
+			FROM (SELECT stages.*, <include refid="webEvidence"/> FROM stages) evidence
+		)
 		, saved AS (
 			SELECT DISTINCT D.ROW_UID AS SAVED_UID
 			FROM discovered D
@@ -214,6 +244,7 @@
 			, SPEC_AGENCY     AS specAgency
 			, SPEC_AMOUNT     AS specAmount
 			, SPEC_FILES      AS specFiles
+			, SPEC_STATE      AS specState
 			, POSTED_STAGE    AS postedStage
 			, PLAN_SOURCE     AS planSource
 			, LINK_STATUS     AS linkStatus
@@ -241,7 +272,7 @@
 					OR LOCATE(#{q}, PLAN_TITLE) OR LOCATE(#{q}, SPEC_TITLE)
 					OR LOCATE(#{q}, PLAN_AGENCY) OR LOCATE(#{q}, SPEC_AGENCY))
 			</if>
-			<if test="category != ''">AND category = #{category}</if>
+			<if test="category != ''">AND FIND_IN_SET(#{category}, category) > 0</if>
 			<include refid="workStatus"/>
 		</where>
 		ORDER BY
@@ -286,7 +317,7 @@
 		SELECT
 			COUNT(*)                                           AS total
 			, SUM(state = '진행')                                AS active
-			, SUM(state = '진행' AND category = '웹')             AS web
+			, SUM(state = '진행' AND FIND_IN_SET('웹·홈페이지', category) > 0)             AS web
 			, SUM(state = '진행' AND remaining BETWEEN 0 AND 3)  AS soon
 			, DATE_FORMAT(MAX(FETCHED_AT), '%Y-%m-%d %H:%i')   AS fetched
 		FROM
@@ -298,7 +329,7 @@
 		SELECT
 			DATEDIFF(DATE(UTC_TIMESTAMP() + INTERVAL 9 HOUR), POSTED_AT)  AS age
 			, COUNT(*)                      AS total
-			, SUM(category = '웹')           AS web
+			, SUM(FIND_IN_SET('웹·홈페이지', category) > 0)           AS web
 		FROM
 			latest
 		WHERE
@@ -345,7 +376,6 @@
 			, KIND                                      AS kind
 			, BUDGET                                    AS amount
 			, ESTIMATE                                  AS estimate
-			, INFO_YN                                   AS info
 			, CONTRACT_METHOD                           AS contractMethod
 			, AWARD_METHOD                              AS awardMethod
 			, DATE_FORMAT(POSTED_AT, '%Y-%m-%d %H:%i')  AS posted
@@ -388,7 +418,6 @@
 			, OPEN_AT
 			, BUDGET
 			, ESTIMATE
-			, INFO_YN
 			, CONTRACT_METHOD
 			, AWARD_METHOD
 			, DETAIL_URL
@@ -412,7 +441,6 @@
 				, #{r.opengDt}
 				, #{r.asignBdgtAmt}
 				, #{r.presmptPrce}
-				, #{r.infoBizYn}
 				, #{r.cntrctCnclsMthdNm}
 				, #{r.sucsfbidMthdNm}
 				, #{r.bidNtceDtlUrl}
@@ -432,7 +460,6 @@
 			, OPEN_AT          = VALUES(OPEN_AT)
 			, BUDGET           = VALUES(BUDGET)
 			, ESTIMATE         = VALUES(ESTIMATE)
-			, INFO_YN          = VALUES(INFO_YN)
 			, CONTRACT_METHOD  = VALUES(CONTRACT_METHOD)
 			, AWARD_METHOD     = VALUES(AWARD_METHOD)
 			, DETAIL_URL       = VALUES(DETAIL_URL)

@@ -34,10 +34,16 @@ public class HomeController {
 		boolean manager = admin || office.manager(principal.getName());
 		model.addAttribute("admin", admin);
 		model.addAttribute("manager", manager);
-		model.addAttribute("menus", mapper.list().stream()
+		var menus = mapper.list();
+		if (manager) {
+			menus.stream().filter(menu -> "recommendation".equals(menu.get("code"))).findFirst()
+					.ifPresent(menu -> model.addAttribute("recommendationMenu", menu));
+		}
+		model.addAttribute("menus", menus.stream()
 				.filter(menu -> switch (String.valueOf(menu.get("code"))) {
 					case "system", "members", "filters", "settings" -> admin;
-					case "office", "company", "credentials", "performance", "recommendation" -> manager;
+					case "office", "company", "credentials", "performance" -> manager;
+					case "recommendation" -> false;
 					default -> true;
 				}).toList());
 

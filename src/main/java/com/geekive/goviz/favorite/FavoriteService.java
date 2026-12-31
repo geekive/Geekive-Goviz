@@ -41,9 +41,6 @@ public class FavoriteService {
 		args.put("email", email);
 		args.put("source", source);
 		args.put("row", row);
-		// 관심사업 조회에는 웹 분류 필터가 필요하지 않다.
-		args.put("webTitle", "");
-		args.put("webWord", "");
 		return args;
 	}
 

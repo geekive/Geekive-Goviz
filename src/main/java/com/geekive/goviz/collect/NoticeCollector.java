@@ -16,7 +16,7 @@ public final class NoticeCollector {
 	static final JsonMapper	JSON	= new JsonMapper();
 	static final HttpClient	HTTP	= HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
 	static final String[]	fields	= { "bidNtceNo", "bidNtceOrd", "bidNtceNm", "ntceInsttNm", "dminsttNm",
-			"ntceKindNm", "bidNtceDt", "bidBeginDt", "bidClseDt", "opengDt", "asignBdgtAmt", "presmptPrce", "infoBizYn",
+			"ntceKindNm", "bidNtceDt", "bidBeginDt", "bidClseDt", "opengDt", "asignBdgtAmt", "presmptPrce",
 			"cntrctCnclsMthdNm", "sucsfbidMthdNm", "bidNtceDtlUrl", "orderPlanUntyNo", "bfSpecRgstNo" };
 
 	static String value(JsonNode item, String field) {
@@ -120,8 +120,7 @@ public final class NoticeCollector {
 		Set<String>	selected	= new HashSet<>();
 
 		for (JsonNode item : unique.values()) {
-			if (rules.decide(Objects.toString(value(item, "bidNtceNm"), ""),
-					"Y".equalsIgnoreCase(value(item, "infoBizYn"))).save())
+			if (rules.decide(Objects.toString(value(item, "bidNtceNm"), "")).save())
 				selected.add(value(item, "bidNtceNo"));
 		}
 

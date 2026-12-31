@@ -69,7 +69,7 @@ public class PreSpecCollector {
 
 			for (var item : readRange(start, end, key)) {
 				var spec = index.match(item);
-				if (spec == null && rules.decide(Objects.toString(value(item, "prdctClsfcNoNm"), ""), false).save())
+				if (spec == null && rules.decide(Objects.toString(value(item, "prdctClsfcNoNm"), "")).save())
 					spec = index.describe(item, null, "STANDALONE");
 
 				if (spec != null)

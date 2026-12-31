@@ -4,4 +4,4 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <script defer src="${pageContext.request.contextPath}/js/loading.js?v=1"></script>
 <script defer src="${pageContext.request.contextPath}/js/layout.js?v=26"></script>
-<link rel="stylesheet" href="${pageContext.request.contextPath}/css/goviz.css?v=39">
+<link rel="stylesheet" href="${pageContext.request.contextPath}/css/goviz.css?v=43">

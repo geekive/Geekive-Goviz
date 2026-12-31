@@ -3,6 +3,17 @@
 
 <mapper namespace="com.geekive.goviz.mapper.PreSpecMapper">
 
+	<!-- AI 연동 전에는 조회만 한다. 완료 버전은 결과 저장과 함께 갱신한다. -->
+	<select id="pendingClassification" resultType="com.geekive.goviz.mapper.PreSpecMapper$ClassificationInput">
+		SELECT SPEC_UID, SPEC_NO, PLAN_UID, TITLE, AGENCY, FILES_JSON, SPEC_REVISION
+		FROM PRE_SPEC
+		WHERE SPEC_REVISION IS NOT NULL
+			AND (CLASSIFIED_REVISION IS NULL OR CLASSIFIED_REVISION != SPEC_REVISION)
+			<if test="after != null">AND SPEC_UID > #{after}</if>
+		ORDER BY SPEC_UID
+		LIMIT #{limit}
+	</select>
+
 	<select id="targets" resultType="com.geekive.goviz.mapper.PreSpecMapper$Plan">
 		SELECT
 			PLAN_UID                  AS uid

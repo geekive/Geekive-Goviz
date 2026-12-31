@@ -9,6 +9,8 @@ import org.apache.ibatis.annotations.Param;
 @Mapper
 public interface NoticeMapper {
 
+	Map<String, Object> preview(Map<String, String> params);
+
 	List<Map<String, Object>> discover(Map<String, Object> params);
 
 	List<Map<String, Object>> favoriteStages(Map<String, Object> params);

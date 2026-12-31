@@ -1,5 +1,4 @@
-# Copy to goviz.properties_operation and fill in all six values.
-# Copy the completed file to goviz.properties for runtime.
+# Copy to goviz.properties only if missing. Configure the upload root and credentials there.
 # Never enter credentials in this tracked template.
 
 # External storage (absolute path on this host)

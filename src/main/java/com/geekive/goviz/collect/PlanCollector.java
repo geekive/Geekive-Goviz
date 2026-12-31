@@ -35,7 +35,7 @@ public final class PlanCollector {
 				String	title	= value(item, "bizNm");
 				if (no == null || title == null)
 					continue;
-				if (rules.decide(title, false).save())
+				if (rules.decide(title).save())
 					selected.put(no, item);
 			}
 

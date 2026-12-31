@@ -199,6 +199,16 @@ async function changeFavorite(button) {
 	}
 }
 
+function classification(r, work = false) {
+	const labels = (work ? r.workType : r.category) || (work ? '기타' : '기타 IT');
+	const tags = labels.split(',').map(label => {
+		if (work) return '<span class="work-label">' + esc(label) + '</span>';
+
+		return '<span class="tag" data-kind="' + esc(label) + '">' + esc(label) + '</span>';
+	});
+	return '<span class="classification">' + tags.join('') + '</span>';
+}
+
 function favoriteCard(r, index) {
 	const primary = r.no ? 'bid' : r.specTitle ? 'spec' : 'plan';
 	const stage = (type, label, available) => available
@@ -209,7 +219,7 @@ function favoriteCard(r, index) {
 		: ['CANDIDATE', 'MODEL'].includes(r.matchType) ? '연결 추정' : '';
 	return `<article class="saved-card">
 		<div class="saved-top">
-			<span class="tag" data-kind="${esc(r.category)}">${esc(r.category)}</span>
+			${classification(r)}${classification(r, true)}
 			<small>${esc(warning)}</small>${starButton(r)}
 		</div>
 		<button class="saved-name" data-step="${primary}" data-index="${index}">${esc(r.title)}</button>
@@ -263,7 +273,7 @@ function discoveryRow(r, index) {
 	const caption = r.no ? '입찰 마감' : '의견 마감';
 
 	return `<tr>
-		<td><span class="tag" data-kind="${esc(r.category)}">${esc(r.category)}</span></td>
+		<td>${classification(r)}</td><td>${classification(r, true)}</td>
 		<td><div class="star-title">${starButton(r)}<div><button class="business-name" data-step="${primary}" data-index="${index}">${esc(r.title)}</button>
 			${postedDate(r)}</div></div></td>
 		<td>${esc(r.agency)}</td>
@@ -297,6 +307,15 @@ function showStage(r, step) {
 		['의견등록 마감', r.opinionEnd]
 	];
 
+	const state = {
+		WAIT_SPEC: '1차 · 사전규격 대기',
+		WAIT_FILE: '1차 · 첨부 대기',
+		PENDING: '1차 · 사전규격 첨부 분석 대기'
+	};
+	fields.push(['사업 분야', r.category.split(',').join(', ') + (Number(r.webEstimated) ? ' (웹 추정)' : '')],
+		['업무 유형', r.workType.split(',').join(', ')]);
+	if (state[r.specState]) fields.push(['분류 단계', state[r.specState]]);
+
 	const files = specLinks(r).map((url, i) => '<li>' + link(url, '규격서 첨부 ' + (i + 1)) + '</li>').join('');
 	const title = plan ? r.planTitle : r.specTitle;
 
@@ -308,7 +327,7 @@ function showStage(r, step) {
 		${r.matchType === 'CANDIDATE' ? '<p>발주계획과 사전규격의 연결은 사업명·기관·금액을 기준으로 추정했습니다.</p>' : ''}
 		<dl>${fields.map(([k,v]) => '<dt>' + k + '</dt><dd>' + esc(v) + '</dd>').join('')}</dl>
 		${plan ? '' : '<h3>규격서 첨부</h3><ul>' + (files || '<li>확인된 첨부 링크 없음</li>') +
-			'</ul><p>제안요청서 포함 여부는 원문을 확인하세요.</p>'}`;
+			`</ul><p>제안요청서 포함 여부는 원문을 확인하세요.</p>`}`;
 	modal.showModal();
 	modal.scrollTop = 0;
 }
@@ -318,17 +337,17 @@ function render({ items, total }) {
 	visibleRows = items;
 	if (!home) {
 		$('tbody').innerHTML = items.map(discoveryRow).join('') ||
-			'<tr><td colspan="8">조건에 맞는 사업이 없습니다.</td></tr>';
+			'<tr><td colspan="9">조건에 맞는 사업이 없습니다.</td></tr>';
 	} else {
 		$('tbody').innerHTML = items
 			.map(
 				r =>
-					`<tr><td><span class="tag" data-kind="${esc(r.category)}">${esc(r.category)}</span></td>
+					`<tr><td>${classification(r)}</td><td>${classification(r, true)}</td>
         <td><button data-no="${esc(r.no)}">${esc(r.title)}</button></td>
         <td>${esc(r.agency)}</td><td class="${r.amount == null ? 'unknown' : ''}">${number(r.amount)}</td><td><span class="state">${esc(r.state)}</span></td>
         <td><span class="close-date">${esc(r.deadline)}</span> <b class="${r.remaining <= 3 ? 'urgent' : ''}">${left(r)}</b></td></tr>`
 			)
-			.join('') || '<tr><td colspan="6">해당 공고가 없습니다.</td></tr>';
+			.join('') || '<tr><td colspan="7">해당 공고가 없습니다.</td></tr>';
 	}
 	if (!home) paginate($('#pages'), page, total, 10, next => {
 		load(next);
@@ -353,7 +372,7 @@ async function load(p = 1, append = false) {
 		more.hidden = true;
 		visibleRows = [];
 		grid.replaceChildren();
-		$('tbody').innerHTML = favoritesPage ? '' : `<tr><td colspan="${home ? 6 : 8}">목록을 불러오는 중입니다.</td></tr>`;
+		$('tbody').innerHTML = favoritesPage ? '' : `<tr><td colspan="${home ? 7 : 9}">목록을 불러오는 중입니다.</td></tr>`;
 		$('#listTitle').textContent = home ? '진행 중인 IT 사업' : favoritesPage ? '관심사업' : '검색 결과';
 	}
 	try {
@@ -422,7 +441,14 @@ function search(stage = 'all') {
 function route() {
 	const [path, key] = location.hash.split('/');
 	favoritesPage = path === '#favorites';
-	const unified = favoritesPage || ['#discovery', '#bids', '#plans'].includes(path);
+	const discovery = ['#discovery', '#bids', '#plans'].includes(path);
+	const unified = favoritesPage || discovery;
+	const recommendation = $('#recommendationLink');
+	const editing = !!recommendation && path === recommendation.hash;
+	if (recommendation) {
+		recommendation.hidden = !discovery;
+		$('#returnDiscovery').hidden = !editing;
+	}
 	grid.hidden = !favoritesPage;
 	$('#resultTable').closest('.table-responsive').hidden = favoritesPage;
 	if (favoritesPage) favoriteLink.setAttribute('aria-current', 'page');
@@ -430,8 +456,8 @@ function route() {
 	home = !unified;
 	favoriteLink.hidden = !unified && path !== '' && path !== '#home';
 	const menu = Array.from(document.querySelectorAll('#navigation a, .account-actions a'));
-	const current = favoritesPage ? null : menu.find(a => a.hash === (unified ? '#discovery' : path || '#home'));
-	const title = favoritesPage ? '내 관심사업' : current?.textContent.trim() || '대시보드';
+	const current = favoritesPage ? null : menu.find(a => a.hash === (unified || editing ? '#discovery' : path || '#home'));
+	const title = editing ? 'AI 사업 추천 설정' : favoritesPage ? '내 관심사업' : current?.textContent.trim() || '대시보드';
 	document.title = 'goviz | ' + title;
 	$('h1').textContent = title;
 	menu.forEach(a => {
@@ -445,7 +471,7 @@ function route() {
 	}
 	const preferences = showPreferences(path);
 	const filtersOpen = path === '#filters' && !!current;
-	const promptOpen = window.showRecommendation?.(current ? path : '');
+	const promptOpen = window.showRecommendation?.(editing ? path : '');
 	const officeOpen = window.showOffice?.(current ? path : '') || promptOpen || false;
 	$('#refresh').hidden = filtersOpen || preferences || officeOpen;
 	activeRequest?.abort();
@@ -468,10 +494,10 @@ function route() {
 	$('#sort').value = favoritesPage || (path === '#bids' && key) ? 'due' : 'new';
 	$('#resultTable').classList.toggle('unified', unified);
 	const headings = home
-		? ['분류', '공고명', '공고기관', '배정예산 (원)', '상태', '입찰마감']
-		: ['분류', '사업명 / 게시일', '기관', '금액 (원)', '발주계획', '사전규격', '입찰공고', '마감일'];
+		? ['사업 분야', '업무 유형', '공고명', '공고기관', '배정예산 (원)', '상태', '입찰마감']
+		: ['사업 분야', '업무 유형', '사업명 / 게시일', '기관', '금액 (원)', '발주계획', '사전규격', '입찰공고', '마감일'];
 	$('#resultTable thead tr').innerHTML = headings.map(text => '<th>' + text + '</th>').join('');
-	if (key === 'web') form.elements.category.value = '웹';
+	if (key === 'web') form.elements.category.value = '웹·홈페이지';
 	if (['fit', 'web', 'active', 'soon'].includes(key)) form.elements.status.value = '진행';
 	if (key === 'soon') form.elements.due.value = '3';
 	search(path === '#bids' && key ? 'bid' : 'all');
@@ -512,7 +538,6 @@ async function detail(no) {
 			['개찰일시', r.openAt],
 			['계약방법', r.contractMethod],
 			['낙찰방법', r.awardMethod],
-			['정보화사업',( { Y: '해당', N: '해당 없음' })[r.info]]
 		];
 		const files = JSON.parse(r.files || '[]');
 		el.innerHTML = `<h2>${esc(r.title)}</h2><dl>${fields.map(([k, v]) => '<dt>' + k + '</dt><dd>' + esc(v) + '</dd>').join('')}</dl>

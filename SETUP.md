@@ -10,10 +10,9 @@ Java 21, Maven, 외장 Tomcat 11을 사용한다. 모든 PC에서 같은 MariaDB
 
 ## 처음 실행할 때
 
-1. `src/main/resources/goviz.properties_operation`이 없을 때만 같은 폴더의 `goviz.properties_template`을 복사한다.
-2. 운영 설정에 MariaDB JDBC URL, 사용자명, 비밀번호, 나라장터 API 키, Gmail 계정과 앱 비밀번호를 입력한다. 앱 비밀번호는 구분 공백을 제거한다.
-3. 운영 설정 전체를 같은 경로의 `goviz.properties`로 복사한다. 웹앱과 수동 도구는 이 파일을 읽는다. 설정을 변경한 경우에도 이 단계를 반복한다.
-4. Eclipse에서 Maven 프로젝트를 갱신하고 외장 Tomcat에 배포한다. 연결 대상과 스케줄 동작을 먼저 확인한다.
+1. `src/main/resources/goviz.properties`가 없을 때만 같은 폴더에서 `goviz.properties_template`을 복사해 `goviz.properties`로 저장한다. 기존 파일은 덮어쓰지 않는다.
+2. `goviz.properties`에 MariaDB JDBC URL, 사용자명, 비밀번호, 나라장터 API 키, Gmail 계정과 앱 비밀번호를 입력하고 `goviz.upload.root`를 확인한다. 앱 비밀번호의 구분 공백은 제거한다.
+3. 웹앱과 수동 도구는 이 파일 하나를 읽는다. Eclipse에서 Maven 프로젝트를 갱신하고 외장 Tomcat에 배포한다. 연결 대상과 스케줄 동작을 먼저 확인한다.
 
 ## 예약 작업과 설정
 
